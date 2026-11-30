@@ -2,6 +2,12 @@
 Changelog for package cyclo_mjlab
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+1.1.3 (2026-11-30)
+------------------
+* Updated the BlinkMimic submodule pointer to include CUDA graph warmup stream reuse, reducing peak reserved GPU memory.
+* Added readable BlinkMimic progress output in the terminal while preserving the original console log.
+* Contributors: Kiwoong Park
+
 1.1.2 (2026-11-26)
 ------------------
 * Save SuperMimic ONNX policies to ``exported/policy.onnx``.

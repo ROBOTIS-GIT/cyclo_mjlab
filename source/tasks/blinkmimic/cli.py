@@ -29,6 +29,7 @@ import re
 import shlex
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -578,6 +579,58 @@ def stop_worker(child):
         child.wait()
 
 
+_PROGRESS = re.compile(
+    r"it (?P<iteration>\d+) \| (?P<hours>\S+) h"
+    r" \| wm (?P<wm>\S+) e8 (?P<e8>\S+)"
+    r" \| pi (?P<pi>\S+) v (?P<v>\S+)"
+    r" imag_r (?P<imag_r>\S+) surv (?P<surv>\S+)"
+    r" \| sim_r (?P<sim_r>\S+) ep_len (?P<ep_len>\S+)"
+    r" ep_ret (?P<ep_ret>\S+) term (?P<term>\S+)"
+    r" \| (?P<ips>\S+) it/s\n?"
+)
+
+_FIELDS = (
+    ("wm", "World model loss"),
+    ("e8", "World model error (8 steps)"),
+    ("pi", "Policy loss"),
+    ("v", "Value loss"),
+    ("imag_r", "Imagined reward"),
+    ("surv", "Imagined survival"),
+    ("sim_r", "Simulation reward"),
+    ("ep_len", "Mean episode length"),
+    ("ep_ret", "Normalized episode return"),
+    ("term", "Termination fraction"),
+)
+
+
+def format_progress(line):
+    """Reformat known progress lines; preserve all other output verbatim."""
+    match = _PROGRESS.fullmatch(line)
+    if match is None:
+        return line
+    values = match.groupdict()
+    heading = f"Learning iteration {values['iteration']}"
+    lines = ["", "#" * 80, heading.center(80), ""]
+    lines.extend(f"{label:>36}: {values[key]}" for key, label in _FIELDS)
+    lines.extend((
+        "-" * 80,
+        f"{'Iterations / second':>36}: {values['ips']}",
+        f"{'Time elapsed (h)':>36}: {values['hours']}",
+        "",
+    ))
+    return "\n".join(lines) + "\n"
+
+
+def forward_worker_output(output, log):
+    """Keep upstream output visible while retaining the run's console log."""
+    with output:
+        for line in output:
+            log.write(line)
+            log.flush()
+            sys.stdout.write(format_progress(line))
+            sys.stdout.flush()
+
+
 def run_worker(args, *, action, flags, extra, robot, removed_systems_flags):
     mode = "train" if action == "train" else "evaluate"
     command = [
@@ -598,14 +651,17 @@ def run_worker(args, *, action, flags, extra, robot, removed_systems_flags):
     )
     record_path = out / "run-record.json"
     update_run_record(record_path, record)
-    with (out / "console.log").open("x") as log:
+    with (out / "console.log").open("x") as log, ThreadPoolExecutor(max_workers=1) as output_pool:
         child = subprocess.Popen(
             command,
             cwd=ROOT,
             env=env,
-            stdout=log,
+            stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
+            text=True,
+            bufsize=1,
         )
+        forwarding = output_pool.submit(forward_worker_output, child.stdout, log)
         try:
             update_run_record(
                 record_path, record, pid=child.pid, status="running"
@@ -619,6 +675,7 @@ def run_worker(args, *, action, flags, extra, robot, removed_systems_flags):
                     file=log,
                     flush=True,
                 )
+                print(f"[INFO] Exported sim2real config: {config_path}", flush=True)
                 from source.utils.wandb_models import model_upload_run
 
                 with model_upload_run(out, args.task) as upload_run:
@@ -649,6 +706,8 @@ def run_worker(args, *, action, flags, extra, robot, removed_systems_flags):
                     f"Could not record worker failure: {record_error}"
                 )
             raise
+        finally:
+            forwarding.result()
     update_run_record(
         record_path,
         record,
