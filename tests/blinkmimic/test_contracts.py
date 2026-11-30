@@ -533,11 +533,13 @@ def test_worker_environment_preserves_explicit_resources(monkeypatch):
 def test_worker_failure_stops_child_and_records_exit(
     tmp_path, monkeypatch, stage, interrupt
 ):
+    from io import StringIO
     from types import SimpleNamespace
     from unittest.mock import Mock
     from source.tasks.blinkmimic import cli
 
     child = Mock(pid=123, returncode=None)
+    child.stdout = StringIO()
     child.poll.side_effect = lambda: child.returncode
     failure = KeyboardInterrupt() if interrupt else OSError("output failed")
 
@@ -590,6 +592,35 @@ def test_worker_failure_stops_child_and_records_exit(
     assert record["status"] == ("interrupted" if interrupt else "failed")
     assert record["returncode"] == -15
     assert "finished_at" in record
+
+
+@pytest.mark.parametrize("returncode", [0, 7])
+def test_worker_output_reaches_terminal_and_log(tmp_path, monkeypatch, capsys, returncode):
+    import subprocess
+    import sys
+    from types import SimpleNamespace
+    from source.tasks.blinkmimic import cli
+
+    popen = subprocess.Popen
+
+    def launch(command, **kwargs):
+        return popen([
+            sys.executable, "-u", "-c",
+            "import sys; print('iteration 1'); print('worker error', file=sys.stderr); "
+            f"sys.stdout.write('final fragment'); sys.exit({returncode})",
+        ], **kwargs)
+
+    monkeypatch.setattr(cli.subprocess, "Popen", launch)
+    monkeypatch.setattr(cli, "build_run_record", lambda *a: {})
+    args = SimpleNamespace(task=TEST_TASK, run_dir=tmp_path, cache_dir=None)
+    code = cli.run_worker(args, action="play", flags=[], extra=[], robot=None,
+                          removed_systems_flags=[])
+    expected = "iteration 1\nworker error\nfinal fragment"
+    assert code == returncode
+    assert capsys.readouterr().out == expected
+    assert (tmp_path / "console.log").read_text() == expected
+    record = json.loads((tmp_path / "run-record.json").read_text())
+    assert record["status"] == ("completed" if returncode == 0 else "failed")
 
 
 def test_playback_motion_selection_resets_environment_and_history():
