@@ -309,6 +309,7 @@ def test_saved_training_arguments_are_authoritative():
             ckpt_light=True,
             wm_structured=True,
             no_body_cache=True,
+            eprobe_max=4096,
         )
     }
     assert training_arguments(saved) == [
