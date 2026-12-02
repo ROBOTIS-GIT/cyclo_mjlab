@@ -53,10 +53,10 @@ def test_sampler_follows_clip_identity_on_native_load(tmp_path, capsys):
     assert reset["ctrl"]["decay_at"] == 125 and reset["opt_pi"] == saved["opt_pi"]
     for key in ("pi", "wm", "critic"):
         torch.testing.assert_close(reset[key]["weight"], saved[key]["weight"])
-    assert reset["ctrl"]["env_bins"]["bin_G"].tolist() == [0] * 4
-    assert reset["ctrl"]["env_bins"]["bin_fail"].tolist() == [0] * 4
-    assert reset["ctrl"]["env_bins"]["bin_w_avg"].tolist() == [0.25] * 4
-    assert reset["ctrl"]["ep_fail"].tolist() == [0] * 4
+    assert reset["ctrl"]["env_bins"]["bin_G"].tolist() == [0] * 3
+    assert reset["ctrl"]["env_bins"]["bin_fail"].tolist() == [0] * 3
+    torch.testing.assert_close(reset["ctrl"]["env_bins"]["bin_w_avg"], torch.full((3,), 1 / 3))
+    assert reset["ctrl"]["ep_fail"].tolist() == [0] * 3
     assert reset["ctrl"]["focus_q"] is None
     record.unlink()
     control["clips"] = sampler_clips(source)
@@ -66,8 +66,8 @@ def test_sampler_follows_clip_identity_on_native_load(tmp_path, capsys):
     assert state["decay_at"] == 125
     assert state["focus_q"] is None and state["focus_share"] == 0
     for field, expected in (("bin_G", 6), ("bin_fail", 9)):
-        assert state["env_bins"][field].tolist() == [expected, 0, 0, 0]
-    assert state["ep_fail"].tolist() == [3, 0, 0, 0]
+        assert state["env_bins"][field].tolist() == [expected, 0, 0]
+    assert state["ep_fail"].tolist() == [3, 0, 0]
     torch.testing.assert_close(
         state["env_bins"]["bin_w_avg"].sum(), torch.tensor(1.0)
     )

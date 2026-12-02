@@ -36,7 +36,7 @@ def clip_bins(clips):
     for name, digest, frames in clips:
         if name in result or type(frames) is not int or frames < 2:
             raise ValueError(f"Invalid BlinkMimic sampler clip: {name}")
-        count = (frames + BIN_FRAMES - 1) // BIN_FRAMES
+        count = (frames - 1 + BIN_FRAMES - 1) // BIN_FRAMES
         result[name] = (digest, frames, range(offset, offset + count))
         offset += count
     if not result:

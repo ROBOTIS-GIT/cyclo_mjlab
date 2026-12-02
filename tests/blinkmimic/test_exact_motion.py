@@ -57,6 +57,29 @@ def test_body_state_requires_explicit_model(tmp_path):
         load_exact(path, [])
 
 
+def test_checkpoint_bins_match_terminal_frame_reset_fix(tmp_path):
+    from source.tasks.blinkmimic.training.checkpoint.sampler import clip_bins, sampler_clips, transfer_sampler
+
+    robot = make_robot()
+    files = []
+    for frames in (301, 302, 351):
+        path = tmp_path / f"clip_{frames}.npz"
+        reference(path, robot.joint_names, frames=frames)
+        files.append(path)
+    directory = tmp_path / "motions"
+    prepare_library(files, directory, robot.joint_names)
+    motion = ExactMotionLib.from_dir(directory, robot, Kinematics(robot, "cpu"), "cpu")
+    clips = sampler_clips(directory)
+    layout = clip_bins(clips)
+    assert [len(row[2]) for row in layout.values()] == [6, 7, 7]
+    for index, row in enumerate(layout.values()):
+        assert list(row[2]) == (motion.bin_clip == index).nonzero().flatten().tolist()
+    values = torch.arange(motion.num_bins, dtype=torch.float32)
+    control = {"env_bins": {name: values.clone() for name in ("bin_G", "bin_fail", "bin_w_avg")}}
+    restored = transfer_sampler(control, clips, clips[::-1], {})
+    assert restored["env_bins"]["bin_G"].tolist() == list(range(13, 20)) + list(range(6, 13)) + list(range(6))
+
+
 def test_preparation_and_relocation_preserve_order_states_and_boundaries(tmp_path):
     robot = make_robot()
     a, b = tmp_path / "second.npz", tmp_path / "first.npz"
