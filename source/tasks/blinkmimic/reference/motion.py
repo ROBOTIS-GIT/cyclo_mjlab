@@ -141,14 +141,14 @@ def validate_exact(data, joint_names, path):
 
 class ExactMotionLib(MotionLib):
     @staticmethod
-    def from_dir(path, robot, kin, device):
+    def from_dir(path, robot, kin, device, *, cache_bodies=True):
         manifest = verify_manifest(Path(path) / "manifest.json")
         expected = {Path(r["derived"]).resolve() for r in manifest["clips"]}
         if {p.resolve() for p in Path(path).glob("*.npz")} != expected:
             raise ValueError("Motion directory must exactly match the manifest")
-        return ExactMotionLib(manifest, robot, kin, device)
+        return ExactMotionLib(manifest, robot, kin, device, cache_bodies=cache_bodies)
 
-    def __init__(self, manifest, robot, kin, device):
+    def __init__(self, manifest, robot, kin, device, *, cache_bodies=True):
         self.device = device
         rows = manifest["clips"]
         self.names = [r["song"] for r in rows]
@@ -166,7 +166,7 @@ class ExactMotionLib(MotionLib):
         ]
         self.root_p, quat, self.root_v, self.root_w, self.q, self.qd = values
         self.root_R = quat_to_mat(quat)
-        self.prepare_reference(lens, kin, chunk_size=8192)
+        self.prepare_reference(lens, kin, chunk_size=8192, cache_bodies=cache_bodies)
 
     def ref_state_all(self):
         return self.root_p, self.root_R, self.root_v, self.root_w, self.q, self.qd

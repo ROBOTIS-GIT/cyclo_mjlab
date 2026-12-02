@@ -63,7 +63,7 @@ def read_resume_checkpoint(path):
 
 def training_arguments(saved):
     settings = saved["args"]
-    ignored = {"resume", "log_dir", "motion_dir", "num_envs", "robot", "ckpt_light", "wm_structured"}
+    ignored = {"resume", "log_dir", "motion_dir", "num_envs", "robot", "ckpt_light", "wm_structured", "no_body_cache"}
     arguments = []
     for name, value in settings.items():
         if name in ignored or value is None or value is False:
