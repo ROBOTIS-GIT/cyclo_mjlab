@@ -25,6 +25,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 import time
 from collections.abc import Callable
@@ -61,8 +62,39 @@ def _parse_args() -> argparse.Namespace:
   return parser.parse_args()
 
 
+def _check_hand_viewer_glx() -> None:
+  if sys.platform != "linux" or not os.environ.get("DISPLAY"):
+    return
+  if "__GLX_VENDOR_LIBRARY_NAME" in os.environ or "LIBGL_ALWAYS_SOFTWARE" in os.environ:
+    return
+
+  import glfw
+
+  # MuJoCo exits the process if its viewer cannot create a window.
+  if not glfw.init():
+    return
+  try:
+    glfw.window_hint(glfw.VISIBLE, glfw.FALSE)
+    window = glfw.create_window(32, 32, "GLX check", None, None)
+    if window:
+      glfw.destroy_window(window)
+      return
+    _, message = glfw.get_error()
+  finally:
+    glfw.terminate()
+
+  if message and b"GLX:" in message:
+    print("GLX window creation failed. Retrying the hand viewer with Mesa software rendering.",
+          file=sys.stderr, flush=True)
+    # GLX may have cached its vendor. Start fresh with the same CLI arguments.
+    env = dict(os.environ, __GLX_VENDOR_LIBRARY_NAME="mesa", LIBGL_ALWAYS_SOFTWARE="1")
+    os.execve(sys.executable, [sys.executable, *sys.argv], env)
+
+
 def main() -> None:
   args = _parse_args()
+  if args.robot == "hx5_d20_rev2_right":
+    _check_hand_viewer_glx()
   entity = Entity(ROBOT_BUILDERS[args.robot]())
   model = entity.spec.compile()
   data = mujoco.MjData(model)
