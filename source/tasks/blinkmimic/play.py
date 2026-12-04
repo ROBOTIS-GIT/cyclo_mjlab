@@ -31,7 +31,7 @@ from .runtime import prepare
 class BlinkMimicPlayback:
     """Interactive playback with an environment reset on motion selection."""
 
-    def __init__(self, policy, policy_args, motion_dir, robot, device="cuda:0"):
+    def __init__(self, policy, policy_args, motion_dir, robot, device="cuda:0", *, cache_bodies=True):
         prepare()
         from blinkmimic import networks
         from blinkmimic.dr import XiLayout
@@ -46,7 +46,9 @@ class BlinkMimicPlayback:
         )
         self.future_frames = policy_args["goal_frames"]
         kin = Kinematics(robot, device)
-        self.motion = ExactMotionLib.from_dir(motion_dir, robot, kin, device)
+        self.motion = ExactMotionLib.from_dir(
+            motion_dir, robot, kin, device, cache_bodies=cache_bodies,
+        )
         mdp = MDP(
             kin,
             self.motion,
@@ -119,6 +121,7 @@ def main(argv=None, *, robot=None):
     parser.add_argument("--motion-dir", type=Path, required=True)
     parser.add_argument("--port", type=int, default=8080)
     parser.add_argument("--num-steps", type=int)
+    parser.add_argument("--no_body_cache", action="store_true")
     args = parser.parse_args(argv)
     from .export import export_loaded_policy, load_policy
 
@@ -135,7 +138,10 @@ def main(argv=None, *, robot=None):
     del checkpoint
     torch.backends.cuda.matmul.allow_tf32 = True
     torch.manual_seed(0)
-    playback = BlinkMimicPlayback(wrapper.policy, policy_args, args.motion_dir, robot)
+    playback = BlinkMimicPlayback(
+        wrapper.policy, policy_args, args.motion_dir, robot,
+        cache_bodies=not args.no_body_cache,
+    )
     from .viewer import run_viewer
 
     run_viewer(

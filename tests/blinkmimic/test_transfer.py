@@ -174,7 +174,8 @@ def test_resume_reference_buffers_follow_target_robot(tmp_path, numbered):
     assert export_policy(resumed, tmp_path / "export", target).is_file()
 
 
-def test_playback_reference_transform_matches_native_evaluator(tmp_path, monkeypatch):
+@pytest.mark.parametrize("no_body_cache", [False, True])
+def test_playback_reference_transform_matches_native_evaluator(tmp_path, monkeypatch, no_body_cache):
     from blinkmimic.networks import Policy, policy_kwargs
     from source.tasks.blinkmimic import play, viewer
     from source.tasks.blinkmimic.export import native_dimensions
@@ -196,13 +197,18 @@ def test_playback_reference_transform_matches_native_evaluator(tmp_path, monkeyp
     torch.testing.assert_close(native_policy.ref_alpha, saved["ref_alpha"])
     torch.testing.assert_close(native_policy.ref_q0, saved["ref_q0"])
     received = []
-    def playback(policy, policy_args, motion_dir, robot):
+    def playback(policy, policy_args, motion_dir, robot, *, cache_bodies):
         assert robot is target
+        assert cache_bodies is not no_body_cache
         return policy
 
     monkeypatch.setattr(play, "BlinkMimicPlayback", playback)
     monkeypatch.setattr(viewer, "run_viewer", lambda policy, *_a, **_kw: received.append(policy))
-    play.main(["--checkpoint", str(path), "--motion-dir", str(tmp_path)], robot=target)
+    play.main(
+        ["--checkpoint", str(path), "--motion-dir", str(tmp_path),
+         *(["--no_body_cache"] if no_body_cache else [])],
+        robot=target,
+    )
     torch.testing.assert_close(received[0].state_dict(), native_policy.state_dict())
     assert (tmp_path / "exported/policy.onnx").is_file()
     assert not (tmp_path / "play").exists()

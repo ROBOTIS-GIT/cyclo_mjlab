@@ -17,7 +17,7 @@
 """Private subprocess boundary for upstream MJLab performance patches."""
 
 import argparse
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from enum import Enum
 import json
 import runpy
@@ -84,6 +84,7 @@ def main():
     parser.add_argument("--resume")
     parser.add_argument("--world-model-checkpoint", type=Path)
     parser.add_argument("--motion_dir", type=Path)
+    parser.add_argument("--nccdmax", type=int)
     args, remaining = parser.parse_known_args()
     sys.argv = [sys.argv[0], *remaining]
     if args.log_dir:
@@ -94,6 +95,10 @@ def main():
         sys.argv.extend(["--resume", args.resume])
     prepare()
     robot = TASKS[args.task].robot_factory()
+    if args.nccdmax is not None:
+        robot = replace(robot, nccdmax=args.nccdmax)
+        if args.mode == "train":
+            sys.argv.extend(["--nccdmax", str(args.nccdmax)])
     install_robot(robot)
     try:
         if args.mode == "play":
