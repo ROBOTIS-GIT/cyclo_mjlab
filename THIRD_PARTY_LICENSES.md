@@ -140,3 +140,10 @@ algorithmic lineage does not make these codebases or licenses identical.
 No new motion library, private dataset, trained weight or exported model is
 distributed by the BlinkMimic feature. Those materials have separate provenance
 and usage/redistribution conditions; the software license does not clear them.
+
+## Better Actuator Models
+
+The HX5-D20 XM335 simulation uses the Apache-2.0 licensed
+[Rhoban BAM runtime at `62bd8ce`](https://github.com/Rhoban/bam/tree/62bd8ce12154340be97e06f7f41a0ca8f116d967).
+The XM335 controller and fitted M6 JSON come from the October 2026 ROBOTIS
+XM335 identification handoff, controller contract `xm335_p256_slew_v1`.

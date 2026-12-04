@@ -235,6 +235,40 @@ Replace `<timestamp>` with the training run directory. Select
 bundles use `--checkpoint-dir` without requiring W&B sync; they are not PPO
 checkpoint files.
 
+## HX5-D20 Rev.2 right hand
+
+| Component | Location |
+| --- | --- |
+| MJLab BAM actuator and per-world voltage reset | [bam.py](source/actuators/bam.py) |
+| XM335 firmware gain conversion and voltage slew | [xm335_controller.py](source/actuators/xm335_controller.py) |
+| Identified M6 parameters | [XM335 JSON](source/actuators/params/xm335_m6_fitted_robotis.json) |
+| Right-hand joint mapping and servo selection | [hx5_d20_rev2.py](source/assets/robots/robotis_hand/hx5_d20_rev2.py) |
+
+Use `get_hx5_d20_rev2_right_bam_cfg()` from `source.assets.robots.robotis_hand`
+for the hardware-fitted XM335-T323-T model. The original
+`get_hx5_d20_rev2_right_cfg()` loads the position servos from the hand XML.
+The BAM configuration converts all 20 servos in memory and disables the XML's
+additional ±0.387 N·m joint clamp. The BAM motor force range is ±(12 × kt / R),
+about ±1.51 N·m with the fitted parameters. It uses position targets in radians,
+12 V, firmware P=200, the identified voltage slew, and zero added command delay.
+The nominal comparison uses a 5 ms physics step. Initialize per-world fields
+with `sim.expand_model_fields(("dof_frictionloss", "dof_damping"))` before
+stepping and write actuator controls at every physics step.
+
+Inside the GPU container, run the same six-second position command on CPU
+MuJoCo and batched MuJoCo Warp. This drives the first joint and holds the
+other 19 targets at zero. The CSV includes position, voltage, requested motor
+torque, and applied joint torque. For a single-joint bench comparison, pass
+`--rig-urdf` with the path to the XM335 loaded-arm URDF inside the container.
+
+```bash
+python scripts/tools/validate_xm335.py --output logs/hx5_bam/right_hand.csv
+```
+
+The validation also checks independent voltage history and partial resets.
+It reports the pinned BAM CPU/GPU M6 quadratic-friction difference on a
+75-point grid. The CSV compares simulators under a synthetic command.
+
 ## Motion Utilities
 
 The motion tools convert K1 CSV motion data into the MuJoCo-ordered NPZ format

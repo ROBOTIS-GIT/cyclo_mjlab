@@ -72,3 +72,23 @@ def get_hx5_d20_rev2_right_cfg() -> EntityCfg:
             ),),
         ),
     )
+
+
+def _load_bam_hand_spec() -> mujoco.MjSpec:
+    spec = load_hx5_d20_rev2_right_spec()
+    # The hand XML approximates motor current at the joint. BAM models the drive.
+    for name in HX5_D20_REV2_RIGHT_JOINTS:
+        spec.joint(name).actfrclimited = mujoco.mjtLimited.mjLIMITED_FALSE
+    return spec
+
+
+def get_hx5_d20_rev2_right_bam_cfg() -> EntityCfg:
+    """Drive the right hand with the fitted XM335 motor force range."""
+    from source.actuators.bam import XM335BamActuatorCfg
+
+    cfg = get_hx5_d20_rev2_right_cfg()
+    cfg.spec_fn = _load_bam_hand_spec
+    cfg.articulation.actuators = (XM335BamActuatorCfg(
+        target_names_expr=HX5_D20_REV2_RIGHT_JOINTS,
+    ),)
+    return cfg

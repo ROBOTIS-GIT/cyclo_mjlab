@@ -1,0 +1,23 @@
+{
+  "kt": 1.7166178293118128,
+  "R": 13.611035608798531,
+  "armature": 0.0024997700952887505,
+  "q_offset": 0.0,
+  "friction_base": 0.013181853477686882,
+  "friction_stribeck": 0.02688820695380338,
+  "load_friction_motor": 0.26035809512891944,
+  "load_friction_external": 0.05897619615548786,
+  "load_friction_motor_stribeck": 0.13992561690682984,
+  "load_friction_external_stribeck": 3.0490983034746396e-06,
+  "load_friction_motor_quad": 0.004349499137734904,
+  "load_friction_external_quad": 0.002203611493680137,
+  "dtheta_stribeck": 3.232479092701852,
+  "alpha": 4.648921305332014,
+  "friction_viscous": 0.009741744518246805,
+  "model": "m6",
+  "actuator": "xm335",
+  "fit_source_mode": "hardware",
+  "testbench_kind": "urdf_rigid_body_v1",
+  "backend": "bam",
+  "controller_contract": "xm335_p256_slew_v1"
+}
