@@ -97,7 +97,7 @@ title or non-infringement. Apache redistribution conditions are in
 | Material | Checked scope | Remaining limits |
 | --- | --- | --- |
 | K1 MJCF, meshes and robot assets | [ai_sapiens](https://github.com/ROBOTIS-GIT/ai_sapiens) materials in `third_party/ai_sapiens`; see the [upstream license](third_party/ai_sapiens/LICENSE) and [local notice](source/assets/robots/ai_sapiens/LICENSE.ai_sapiens) | Upstream license declaration was checked; independent CAD/mesh authorship and third-party permissions were not audited |
-| HX5-D20 MJCF and meshes | [robotis_hand](https://github.com/ROBOTIS-GIT/robotis_hand) at the pinned `third_party/robotis_hand` submodule; upstream [Apache-2.0 license](third_party/robotis_hand/LICENSE) and model attribution comments are retained | Model simulation parameters are upstream approximations; hardware calibration and third-party CAD provenance were not independently audited |
+| HX5-D20 MJCF, meshes and robot assets | [robotis_hand](https://github.com/ROBOTIS-GIT/robotis_hand) materials in `third_party/robotis_hand`; see the [upstream license](third_party/robotis_hand/LICENSE) and [local notice](source/assets/robots/robotis_hand/LICENSE.robotis_hand) | Upstream license declaration was checked; independent CAD/mesh authorship and third-party permissions were not audited |
 | Trained/pretrained weights | No `.pt`, `.pth`, `.onnx` or `.ckpt` files are tracked or added by the feature; local smoke outputs stay ignored | User-provided W&B bundles and external datasets/weights were not inspected or cleared by this review; their terms are separate from the code license |
 
 Reference motions are subject to the terms of their source datasets.

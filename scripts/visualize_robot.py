@@ -19,6 +19,8 @@
 #   python scripts/visualize_robot.py k1 --mode both
 #   python scripts/visualize_robot.py k1 --mode visual
 #   python scripts/visualize_robot.py k1 --mode collision
+#   python scripts/visualize_robot.py hx5_d20_right --mode visual
+#   python scripts/visualize_robot.py hx5_d20_left --mode collision
 
 """Visualize robot meshes and collision geoms with a consistent color scheme."""
 
@@ -40,12 +42,16 @@ import mujoco.viewer
 
 from mjlab.entity import Entity, EntityCfg
 from source.assets.robots.ai_sapiens.k1_rev1 import get_k1_rev1_cfg
-from source.assets.robots.robotis_hand import get_hx5_d20_rev2_right_cfg
+from source.assets.robots.robotis_hand import (
+  get_hx5_d20_left_rev2_cfg,
+  get_hx5_d20_right_rev2_cfg,
+)
 
 
 ROBOT_BUILDERS: dict[str, Callable[[], EntityCfg]] = {
   "k1": get_k1_rev1_cfg,
-  "hx5_d20_rev2_right": get_hx5_d20_rev2_right_cfg,
+  "hx5_d20_right": get_hx5_d20_right_rev2_cfg,
+  "hx5_d20_left": get_hx5_d20_left_rev2_cfg,
 }
 
 
