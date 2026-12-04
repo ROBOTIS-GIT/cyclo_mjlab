@@ -40,10 +40,12 @@ import mujoco.viewer
 
 from mjlab.entity import Entity, EntityCfg
 from source.assets.robots.ai_sapiens.k1_rev1 import get_k1_rev1_cfg
+from source.assets.robots.robotis_hand import get_hx5_d20_rev2_right_cfg
 
 
 ROBOT_BUILDERS: dict[str, Callable[[], EntityCfg]] = {
   "k1": get_k1_rev1_cfg,
+  "hx5_d20_rev2_right": get_hx5_d20_rev2_right_cfg,
 }
 
 

@@ -9,3 +9,6 @@
 	path = third_party/blinkmimic
 	url = https://github.com/ROBOTIS-GIT/blinkmimic.git
 	branch = feature-cyclo-native
+[submodule "third_party/robotis_hand"]
+	path = third_party/robotis_hand
+	url = https://github.com/ROBOTIS-GIT/robotis_hand.git
