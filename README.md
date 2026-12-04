@@ -242,11 +242,11 @@ checkpoint files.
 | MJLab BAM actuator and per-world voltage reset | [bam.py](source/actuators/bam.py) |
 | XM335 firmware gain conversion and voltage slew | [xm335_controller.py](source/actuators/xm335_controller.py) |
 | Identified M6 parameters | [XM335 JSON](source/actuators/params/xm335_m6_fitted_robotis.json) |
-| Right-hand joint mapping and servo selection | [hx5_d20_rev2.py](source/assets/robots/robotis_hand/hx5_d20_rev2.py) |
+| Right-hand joint mapping and servo selection | [hx5_d20_right_rev2.py](source/assets/robots/robotis_hand/hx5_d20_right_rev2.py) |
 
 Use `get_hx5_d20_rev2_right_bam_cfg()` from `source.assets.robots.robotis_hand`
 for the hardware-fitted XM335-T323-T model. The original
-`get_hx5_d20_rev2_right_cfg()` loads the position servos from the hand XML.
+`get_hx5_d20_right_rev2_cfg()` loads the position servos from the hand XML.
 The BAM configuration converts all 20 servos in memory and disables the XML's
 additional ±0.387 N·m joint clamp. The BAM motor force range is ±(12 × kt / R),
 about ±1.51 N·m with the fitted parameters. It uses position targets in radians,
