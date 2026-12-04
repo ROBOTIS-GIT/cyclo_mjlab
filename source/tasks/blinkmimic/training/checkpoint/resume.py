@@ -65,7 +65,7 @@ def training_arguments(saved):
     settings = saved["args"]
     ignored = {
         "resume", "log_dir", "motion_dir", "num_envs", "nccdmax", "robot", "ckpt_light",
-        "wm_structured", "no_body_cache", "eprobe_max", "eprobe_main_stream",
+        "wm_structured", "no_body_cache", "eprobe_max", "eprobe_main_stream", "critic_value_cap",
     }
     arguments = []
     for name, value in settings.items():

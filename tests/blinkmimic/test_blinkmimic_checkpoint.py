@@ -311,6 +311,7 @@ def test_saved_training_arguments_are_authoritative():
             no_body_cache=True,
             eprobe_max=4096,
             eprobe_main_stream=True,
+            critic_value_cap=True,
             nccdmax=32,
         )
     }
@@ -353,6 +354,24 @@ def test_resume_uses_current_ccd_capacity(monkeypatch, saved_limit, current_limi
     assert flags.count("--nccdmax") == int(current_limit is not None)
     if current_limit is not None:
         assert flags[flags.index("--nccdmax") + 1] == str(current_limit)
+
+
+@pytest.mark.parametrize("saved_cap", [None, False, True])
+@pytest.mark.parametrize("current_cap", [False, True])
+def test_resume_value_cap_only_uses_current_command(monkeypatch, saved_cap, current_cap):
+    from source.tasks.blinkmimic import cli
+    from source.tasks.blinkmimic.training.checkpoint import resume
+
+    settings = dict(iterations=100)
+    if saved_cap is not None:
+        settings["critic_value_cap"] = saved_cap
+    monkeypatch.setattr(resume, "read_resume_checkpoint", lambda path: dict(args=settings, iteration=10))
+    args, extra = cli.parse_arguments(
+        cli.create_parser(), "train",
+        ["Cyclo-BlinkMimic-K1-Rev2-001", *(["--critic_value_cap"] if current_cap else [])],
+    )
+    recipe, _, extra = cli.resolve_training_resume(args, extra, "last.pt")
+    assert [*recipe, *extra].count("--critic_value_cap") == int(current_cap)
 
 
 @pytest.mark.parametrize("saved_main_stream", [False, True])
