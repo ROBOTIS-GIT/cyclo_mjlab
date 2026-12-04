@@ -4,9 +4,20 @@ import json
 import math
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING
 import torch
 from bam.mjlab import BamActuator, BamActuatorCfg
 from .xm335_controller import CONTRACT, register_xm335
+
+if TYPE_CHECKING:
+    from mjlab.envs import ManagerBasedRlEnv
+
+
+def prepare_xm335_bam_fields(env: "ManagerBasedRlEnv", env_ids: torch.Tensor | None) -> None:
+    """MJLab startup event for tasks with at least one BAM-driven hand."""
+    fields = ("dof_frictionloss", "dof_damping")
+    env.sim.expand_model_fields(tuple(name for name in fields if name not in env.sim.expanded_fields))
+
 
 class XM335BamActuator(BamActuator):
     def initialize(self, mj_model, model, data, device):

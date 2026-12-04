@@ -22,6 +22,7 @@ The repository currently provides:
 - Automatic export of `exported/policy.onnx` and `exported/policy.pt` during Velocity or Mimic play
 - **SuperMimic**: differentiable world-model motion tracking with native MuJoCo/mjlab tasks
 - **BlinkMimic**: isolated released recipe with a K1 Rev.1 exact-state reference adapter
+- [HX5-D20 Rev.2 hands](#hx5-d20-rev2-hands) with selectable actuators and a two-hand viewer
 
 > [!IMPORTANT]
 > This repository currently uses MJLab 1.6.1, MuJoCo 3.11.0, and Python 3.12.
@@ -33,6 +34,13 @@ The repository currently provides:
 ### Motion imitation
 
 ![Motion-imitation demo](docs/videos/k1_mimic_dance_mjlab.webp)
+
+### HX5-D20 hand motion
+
+![Two palm-up HX5-D20 hands flexing corresponding joints with the XM335 BAM actuator model](docs/videos/hx5_d20_xm335_bam.webp)
+
+The two hands move through all 20 joint pairs in 24 simulated seconds.
+[Run the two-hand viewer](#run-the-two-hand-viewer).
 
 ## Installation (Docker)
 
@@ -235,25 +243,79 @@ Replace `<timestamp>` with the training run directory. Select
 bundles use `--checkpoint-dir` without requiring W&B sync; they are not PPO
 checkpoint files.
 
-## HX5-D20 Rev.2 right hand
+## HX5-D20 Rev.2 hands
 
-| Component | Location |
+Both hands support the same hardware-fitted XM335-T323-T BAM model across all
+20 joints per hand. Each hand uses its own joint axes and signed ranges, so
+corresponding left and right joints can flex in opposite angle directions.
+The hand assets and viewer can be used directly. A registered HX5 RL task is
+still needed to train a policy with the project training script.
+
+### Run the two-hand viewer
+
+Inside the GPU container, run the following command to open one pair with BAM.
+MJLab runs the physics on MuJoCo Warp, and the native MuJoCo viewer displays
+the hands.
+
+```bash
+cd /workspace/cyclo_mjlab
+python scripts/tools/test_hx5_bam.py
+```
+
+The palms face up above a blue-gray checkered floor. The wrist bases sit at
+world Z = 4 cm, with the visual floor at Z = −5.5 cm. The viewer moves one
+matching left/right joint pair at a time through 20 pairs. Each movement takes
+1.2 simulated seconds. The overlay shows the active joint names and the target
+and measured angles in degrees for the first hand pair. Close the window to
+stop the repeating sweep.
+
+| To run | Command inside the container |
 | --- | --- |
-| MJLab BAM actuator and per-world voltage reset | [bam.py](source/actuators/bam.py) |
-| XM335 firmware gain conversion and voltage slew | [xm335_controller.py](source/actuators/xm335_controller.py) |
-| Identified M6 parameters | [XM335 JSON](source/actuators/params/xm335_m6_fitted_robotis.json) |
-| Right-hand joint mapping and servo selection | [hx5_d20_right_rev2.py](source/assets/robots/robotis_hand/hx5_d20_right_rev2.py) |
+| One pair with the original XML position servos | `python scripts/tools/test_hx5_bam.py --actuator xml` |
+| 40 BAM pairs in one window (5 columns × 8 rows) | `python scripts/tools/test_hx5_bam.py --num-envs 40 --actuator bam` |
+| One full sweep across 40 pairs without opening a window | `python scripts/tools/test_hx5_bam.py --num-envs 40 --headless` |
 
-Use `get_hx5_d20_rev2_right_bam_cfg()` from `source.assets.robots.robotis_hand`
-for the hardware-fitted XM335-T323-T model. The original
-`get_hx5_d20_right_rev2_cfg()` loads the position servos from the hand XML.
-The BAM configuration converts all 20 servos in memory and disables the XML's
-additional ±0.387 N·m joint clamp. The BAM motor force range is ±(12 × kt / R),
-about ±1.51 N·m with the fitted parameters. It uses position targets in radians,
-12 V, firmware P=200, the identified voltage slew, and zero added command delay.
-The nominal comparison uses a 5 ms physics step. Initialize per-world fields
-with `sim.expand_model_fields(("dof_frictionloss", "dof_damping"))` before
-stepping and write actuator controls at every physics step.
+Each environment contains one independently simulated left/right pair, so 40
+environments means 80 hands and 1,600 driven joints. The viewer applies the
+selected actuator to both hands. A headless run prints `PASS` and exits when
+every joint in every environment has moved at least 2° toward its command.
+
+### Select actuators in a task
+
+Both hand factories accept position targets in radians. Choose the actuator
+for each hand when building the scene.
+
+| Factory argument | Drive model |
+| --- | --- |
+| `actuator="xml"` (factory default) | Original XML position servos with the ±0.387 N·m joint torque limit. |
+| `actuator="bam"` (viewer default) | Identified XM335 M6 model at 12 V and firmware P=200, with the fitted voltage slew and zero added command delay. The in-memory model removes the additional XML joint clamp and uses the BAM motor limit of about ±1.51 N·m (±12 × kt / R). |
+
+For example, in an MJLab task configuration `cfg`, select BAM for the left
+hand and XML for the right. Register the startup event once if either hand
+uses BAM so that each environment gets its own friction and damping fields.
+
+```python
+from mjlab.managers.event_manager import EventTermCfg
+from source.actuators.bam import prepare_xm335_bam_fields
+from source.assets.robots.robotis_hand import (
+    get_hx5_d20_left_rev2_cfg,
+    get_hx5_d20_right_rev2_cfg,
+)
+
+left = get_hx5_d20_left_rev2_cfg(actuator="bam")
+right = get_hx5_d20_right_rev2_cfg(actuator="xml")
+left.init_state.pos = (0.0, 0.20, 0.0)
+right.init_state.pos = (0.0, -0.20, 0.0)
+cfg.scene.entities.update(left=left, right=right)
+cfg.events["xm335_bam_fields"] = EventTermCfg(func=prepare_xm335_bam_fields, mode="startup")
+```
+
+For a standalone MJLab simulation, call
+`sim.expand_model_fields(("dof_frictionloss", "dof_damping"))` after scene
+initialization and before stepping with BAM. The viewer and validation use a
+5 ms physics step and update actuator controls every step.
+
+### Validate the XM335 model on either hand
 
 Inside the GPU container, run the same six-second position command on CPU
 MuJoCo and batched MuJoCo Warp. This drives the first joint and holds the
@@ -262,12 +324,19 @@ torque, and applied joint torque. For a single-joint bench comparison, pass
 `--rig-urdf` with the path to the XM335 loaded-arm URDF inside the container.
 
 ```bash
-python scripts/tools/validate_xm335.py --output logs/hx5_bam/right_hand.csv
+python scripts/tools/validate_xm335.py --hand left --output logs/hx5_bam/left_hand.csv
+python scripts/tools/validate_xm335.py --hand right --output logs/hx5_bam/right_hand.csv
 ```
 
 The validation also checks independent voltage history and partial resets.
 It reports the pinned BAM CPU/GPU M6 quadratic-friction difference on a
 75-point grid. The CSV compares simulators under a synthetic command.
+
+| Implementation | Source |
+| --- | --- |
+| Hand joint mappings and actuator selection | [Left hand](source/assets/robots/robotis_hand/hx5_d20_left_rev2.py) · [Right hand](source/assets/robots/robotis_hand/hx5_d20_right_rev2.py) |
+| BAM integration and per-environment voltage reset | [MJLab actuator](source/actuators/bam.py) |
+| Firmware gain, voltage slew and fitted M6 parameters | [XM335 controller](source/actuators/xm335_controller.py) · [Parameter file](source/actuators/params/xm335_m6_fitted_robotis.json) |
 
 ## Motion Utilities
 

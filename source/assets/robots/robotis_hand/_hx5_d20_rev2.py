@@ -17,13 +17,17 @@
 """Shared loading helpers for the HX5-D20 Rev.2 left and right assets."""
 
 from collections.abc import Callable
+from functools import partial
 from pathlib import Path
+from typing import Literal
 
 import mujoco
 from mjlab.actuator import XmlActuatorCfg
 from mjlab.entity import EntityArticulationInfoCfg, EntityCfg
 
 from source import SRC_PATH
+
+HandActuator = Literal["xml", "bam"]
 
 HX5_D20_REV2_MODEL_DIR = (
     SRC_PATH.parent / "third_party" / "robotis_hand"
@@ -48,21 +52,33 @@ def load_hand_spec(xml_path: Path) -> mujoco.MjSpec:
     return spec
 
 
-def make_hand_cfg(
-    spec_fn: Callable[[], mujoco.MjSpec], joint_names: tuple[str, ...],
-) -> EntityCfg:
-    """Create a fixed-palm hand with the model's position servos and limits.
+def _load_bam_spec(spec_fn: Callable[[], mujoco.MjSpec], joint_names: tuple[str, ...]) -> mujoco.MjSpec:
+    spec = spec_fn()
+    # The hand XML approximates motor current at the joint. BAM models the drive.
+    for name in joint_names:
+        spec.joint(name).actfrclimited = mujoco.mjtLimited.mjLIMITED_FALSE
+    return spec
 
-    XmlActuatorCfg wraps the existing 20 servos without replacing their gains,
-    damping, torque limits, collision geometry or joint order.
-    """
+
+def make_hand_cfg(
+    spec_fn: Callable[[], mujoco.MjSpec],
+    joint_names: tuple[str, ...],
+    *,
+    actuator: HandActuator = "xml",
+) -> EntityCfg:
+    """Create a fixed-palm hand with XML position servos or the fitted XM335 model."""
+    if actuator == "bam":
+        from source.actuators.bam import XM335BamActuatorCfg
+
+        actuator_cfg = XM335BamActuatorCfg(target_names_expr=joint_names)
+        spec_fn = partial(_load_bam_spec, spec_fn, joint_names)
+    elif actuator == "xml":
+        actuator_cfg = XmlActuatorCfg(target_names_expr=joint_names, command_field="position")
+    else:
+        raise ValueError(f"Unknown HX5 actuator {actuator!r}. Expected 'xml' or 'bam'.")
+
     return EntityCfg(
         spec_fn=spec_fn,
         init_state=EntityCfg.InitialStateCfg(joint_pos={".*": 0.0}),
-        articulation=EntityArticulationInfoCfg(
-            actuators=(XmlActuatorCfg(
-                target_names_expr=joint_names,
-                command_field="position",
-            ),),
-        ),
+        articulation=EntityArticulationInfoCfg(actuators=(actuator_cfg,)),
     )

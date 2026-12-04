@@ -18,9 +18,13 @@ from mjlab.sim import MujocoCfg, Simulation, SimulationCfg
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from source.actuators.bam import XM335BamActuatorCfg
-from source.assets.robots.robotis_hand import get_hx5_d20_rev2_right_bam_cfg
+from source.assets.robots.robotis_hand import (
+    get_hx5_d20_rev2_left_bam_cfg,
+    get_hx5_d20_rev2_right_bam_cfg,
+)
 
 DT = 0.005
+HAND_CONFIGS = {"left": get_hx5_d20_rev2_left_bam_cfg, "right": get_hx5_d20_rev2_right_bam_cfg}
 
 
 def rig_config(path: Path) -> EntityCfg:
@@ -81,8 +85,8 @@ def friction_grid_difference(actuator, reference, device):
 
 
 @torch.inference_mode()
-def validate(rig_urdf: Path | None, output: Path):
-    cfg = rig_config(rig_urdf) if rig_urdf else get_hx5_d20_rev2_right_bam_cfg()
+def validate(rig_urdf: Path | None, output: Path, hand: str = "right"):
+    cfg = rig_config(rig_urdf) if rig_urdf else HAND_CONFIGS[hand]()
     scene = Scene(SceneCfg(num_envs=2, terrain=None, entities={"robot": cfg}), "cuda:0")
     sim = Simulation(2, SimulationCfg(mujoco=MujocoCfg(
         timestep=DT, integrator="implicitfast", cone="elliptic", impratio=10.0,
@@ -94,7 +98,7 @@ def validate(rig_urdf: Path | None, output: Path):
     actuator, = entity.actuators
     model = copy.copy(sim.mj_model)
     cpu = mujoco.MjData(model)
-    expected = ("XM335_JOINT",) if rig_urdf else tuple(f"finger_r_joint{i}" for i in range(1, 21))
+    expected = ("XM335_JOINT",) if rig_urdf else tuple(f"finger_{hand[0]}_joint{i}" for i in range(1, 21))
     assert tuple(actuator.target_names) == expected and model.nu == len(expected)
     names = [model.actuator(i).name for i in range(model.nu)]
     bam = load_model(actuator.cfg.json_path)
@@ -151,7 +155,9 @@ def validate(rig_urdf: Path | None, output: Path):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--rig-urdf", type=Path, help="Single-joint URDF; default is the right hand")
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument("--hand", choices=HAND_CONFIGS, default="right", help="HX5 hand (default: right)")
+    selection.add_argument("--rig-urdf", type=Path, help="Single-joint URDF; default is the right hand")
     parser.add_argument("--output", type=Path, required=True, help="Output CSV for the driven joint")
     args = parser.parse_args()
-    validate(args.rig_urdf, args.output)
+    validate(args.rig_urdf, args.output, args.hand)

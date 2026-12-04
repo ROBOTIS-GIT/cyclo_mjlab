@@ -16,13 +16,16 @@
 
 """ROBOTIS Hand assets loaded from the pinned robotis_hand submodule."""
 
-from .hx5_d20_left_rev2 import get_hx5_d20_left_rev2_cfg
+from ._hx5_d20_rev2 import HandActuator
+from .hx5_d20_left_rev2 import get_hx5_d20_left_rev2_cfg, get_hx5_d20_rev2_left_bam_cfg
 from .hx5_d20_right_rev2 import get_hx5_d20_rev2_right_bam_cfg, get_hx5_d20_right_rev2_cfg
 
 get_hx5_d20_rev2_right_cfg = get_hx5_d20_right_rev2_cfg
 
 __all__ = [
+    "HandActuator",
     "get_hx5_d20_left_rev2_cfg",
+    "get_hx5_d20_rev2_left_bam_cfg",
     "get_hx5_d20_right_rev2_cfg",
     "get_hx5_d20_rev2_right_cfg",
     "get_hx5_d20_rev2_right_bam_cfg",

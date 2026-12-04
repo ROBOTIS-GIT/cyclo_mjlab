@@ -19,7 +19,7 @@
 import mujoco
 from mjlab.entity import EntityCfg
 
-from ._hx5_d20_rev2 import HX5_D20_REV2_MODEL_DIR, load_hand_spec, make_hand_cfg
+from ._hx5_d20_rev2 import HX5_D20_REV2_MODEL_DIR, HandActuator, load_hand_spec, make_hand_cfg
 
 HX5_D20_LEFT_REV2_XML_PATH = HX5_D20_REV2_MODEL_DIR / "hx5_d20_left.xml"
 HX5_D20_LEFT_REV2_JOINTS = tuple(f"finger_l_joint{i}" for i in range(1, 21))
@@ -29,5 +29,10 @@ def load_hx5_d20_left_rev2_spec() -> mujoco.MjSpec:
     return load_hand_spec(HX5_D20_LEFT_REV2_XML_PATH)
 
 
-def get_hx5_d20_left_rev2_cfg() -> EntityCfg:
-    return make_hand_cfg(load_hx5_d20_left_rev2_spec, HX5_D20_LEFT_REV2_JOINTS)
+def get_hx5_d20_left_rev2_cfg(*, actuator: HandActuator = "xml") -> EntityCfg:
+    return make_hand_cfg(load_hx5_d20_left_rev2_spec, HX5_D20_LEFT_REV2_JOINTS, actuator=actuator)
+
+
+def get_hx5_d20_rev2_left_bam_cfg() -> EntityCfg:
+    """Drive the left hand with the fitted XM335 motor force range."""
+    return get_hx5_d20_left_rev2_cfg(actuator="bam")
