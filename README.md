@@ -315,6 +315,36 @@ For a standalone MJLab simulation, call
 initialization and before stepping with BAM. The viewer and validation use a
 5 ms physics step and update actuator controls every step.
 
+### Set the XM335 firmware Position P Gain
+
+With BAM, you can use **P = 50–400 in simulation**, including when training
+a policy. P is the XM335 firmware **Position P Gain**. It scales the PWM duty
+cycle commanded for a joint angle error. The XML servo's `kp` is a separate
+quantity expressed in N·m/rad.
+
+At 12 V, the default is **P = 200**. Hardware identification covered **P = 50–300**,
+which is also the range accepted by `XM335BamActuatorCfg.kp_fw` at construction.
+To explore **300 < P ≤ 400**, use runtime gain scaling. Predictions in this
+interval extrapolate beyond the measured range.
+
+After initializing the environment and before stepping, set the gain on each
+BAM hand you want to change. This example uses the left hand from the task
+configuration above.
+
+```python
+import torch
+
+drive, = env.scene["left"].actuators
+target_p = 400
+scale = torch.full_like(drive.kp_scale, target_p / drive.cfg.kp_fw)
+drive.set_gains(slice(None), kp_scale=scale)
+```
+
+The effective P is `kp_fw × kp_scale`. With the default base of 200, scales
+of 0.25, 1.0, 1.5 and 2.0 give P values of 50, 200, 300 and 400. Each
+environment can use its own scale, shared by all 20 joints of that hand.
+These settings apply to the simulated actuator.
+
 ### Validate the XM335 model on either hand
 
 Inside the GPU container, run the same six-second position command on CPU
