@@ -423,7 +423,10 @@ reference-data and external-weight rights are described separately in
 - **HybridRobotics/SuperMimic**: Apache License 2.0 with BSD-3-Clause math notices;
   original license, acknowledgements and modification record in
   [third_party/supermimic/PATCHES.md](third_party/supermimic/PATCHES.md)
-- **wuji-technology/wuji-mjlab** and **Msornerrrr/in-hand-rotation-mjlab**: Apache License 2.0;
-  see [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)
+- **wuji-technology/wuji-mjlab**: Apache License 2.0, original
+  [LICENSE](third_party/wuji_mjlab/LICENSE) and [NOTICE](third_party/wuji_mjlab/NOTICE); see
+  [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)
+- **Msornerrrr/in-hand-rotation-mjlab**: Apache License 2.0, original
+  [LICENSE](third_party/in_hand_rotation_mjlab/LICENSE); see [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)
 - **fuyichen0725/blinkmimic**: [MIT](third_party/blinkmimic/LICENSE), with original
   [InstantTrack / supermimic_vibed notices](third_party/blinkmimic/THIRD_PARTY_NOTICES.md).
