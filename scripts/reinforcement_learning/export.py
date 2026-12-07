@@ -27,6 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 EXPORTERS = {
     "supermimic": "source.tasks.supermimic.export",
     "blinkmimic": "source.tasks.blinkmimic.export",
+    "in_hand_rotation_world_model": "source.tasks.in_hand_rotation_world_model.export",
 }
 
 

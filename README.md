@@ -23,6 +23,8 @@ The repository currently provides:
 - **SuperMimic**: differentiable world-model motion tracking with native MuJoCo/mjlab tasks
 - **BlinkMimic**: isolated released recipe with a K1 Rev.1 exact-state reference adapter
 - [HX5-D20 Rev.2 hands](#hx5-d20-rev2-hands) with selectable actuators and a two-hand viewer
+- [InHandRotationWorldModel](#inhandrotationworldmodel): HX5-D20 Rev.3 tennis-ball spin with a world-model policy
+  on the XM335 BAM model
 
 > [!IMPORTANT]
 > This repository currently uses MJLab 1.6.1, MuJoCo 3.11.0, and Python 3.12.
@@ -243,13 +245,38 @@ Replace `<timestamp>` with the training run directory. Select
 bundles use `--checkpoint-dir` without requiring W&B sync; they are not PPO
 checkpoint files.
 
+### InHandRotationWorldModel
+
+The HX5-D20 Rev.3 right hand, palm up, spins a tennis ball while following a retargeted human reference. The policy
+is trained with the world-model learner of in-hand-rotation-mjlab on the `pen_spin` task frame of wuji-mjlab, with
+the joints driven by the XM335 BAM model at the firmware P gain 400 (`model:=hx5_d20_rev3` launch). Initialize the
+sources with `git submodule update --init third_party/wuji_mjlab third_party/in_hand_rotation_mjlab third_party/robotis_hand`.
+The reference clips and start states are not distributed; the expected layout is in the
+[task README](source/tasks/in_hand_rotation_world_model/README.md#task-data).
+
+```bash
+python scripts/reinforcement_learning/train.py Cyclo-InHandRotationWorldModel-TennisSpin-HX5-Rev3-001 --envs 1024 --iters 4000
+
+python scripts/reinforcement_learning/play.py Cyclo-InHandRotationWorldModel-TennisSpin-HX5-Rev3-001 \
+  logs/in_hand_rotation_world_model/Cyclo-InHandRotationWorldModel-TennisSpin-HX5-Rev3-001/<timestamp>/ckpt/actor_4000.pt
+
+python scripts/reinforcement_learning/export.py --algorithm in_hand_rotation_world_model Cyclo-InHandRotationWorldModel-TennisSpin-HX5-Rev3-001 \
+  logs/in_hand_rotation_world_model/Cyclo-InHandRotationWorldModel-TennisSpin-HX5-Rev3-001/<timestamp>/ckpt/actor_4000.pt --out hx5_tennis.npz
+```
+
+`play.py` prints the held share, spin, reference error and self-collision metrics (`--video spin.mp4` records a
+rollout). `export.py` writes the numpy deployment file of the real-hand node and replays its computation against the
+simulator. 1024 environments for 4000 iterations take about 45 minutes on an L4. Task design, options and file
+layout: [task README](source/tasks/in_hand_rotation_world_model/README.md).
+
 ## HX5-D20 Rev.2 hands
 
 Both hands support the same hardware-fitted XM335-T323-T BAM model across all
 20 joints per hand. Each hand uses its own joint axes and signed ranges, so
 corresponding left and right joints can flex in opposite angle directions.
-The hand assets and viewer can be used directly. A registered HX5 RL task is
-still needed to train a policy with the project training script.
+The hand assets and viewer can be used directly. A Rev.2 hand runs the
+[InHandRotationWorldModel](#inhandrotationworldmodel) Rev.3 policy when it is
+launched with the Rev.3 servo settings.
 
 ### Run the two-hand viewer
 
@@ -396,5 +423,7 @@ reference-data and external-weight rights are described separately in
 - **HybridRobotics/SuperMimic**: Apache License 2.0 with BSD-3-Clause math notices;
   original license, acknowledgements and modification record in
   [third_party/supermimic/PATCHES.md](third_party/supermimic/PATCHES.md)
+- **wuji-technology/wuji-mjlab** and **Msornerrrr/in-hand-rotation-mjlab**: Apache License 2.0;
+  see [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)
 - **fuyichen0725/blinkmimic**: [MIT](third_party/blinkmimic/LICENSE), with original
   [InstantTrack / supermimic_vibed notices](third_party/blinkmimic/THIRD_PARTY_NOTICES.md).

@@ -147,3 +147,23 @@ The HX5-D20 XM335 simulation uses the Apache-2.0 licensed
 [Rhoban BAM runtime at `62bd8ce`](https://github.com/Rhoban/bam/tree/62bd8ce12154340be97e06f7f41a0ca8f116d967).
 The XM335 controller and fitted M6 JSON come from the October 2026 ROBOTIS
 XM335 identification handoff, controller contract `xm335_p256_slew_v1`.
+
+## InHandRotationWorldModel: wuji-mjlab and in-hand-rotation-mjlab
+
+`source/tasks/in_hand_rotation_world_model` (HX5 tennis-ball spin with a world-model policy) uses two Apache-2.0
+projects, both pinned as submodules and imported from their `src` directories at run time:
+
+- [wuji-technology/wuji-mjlab](https://github.com/wuji-technology/wuji-mjlab) at `5fcc711` in `third_party/wuji_mjlab`.
+  Copyright 2026 Wuji Technology Co., Ltd.; [LICENSE](third_party/wuji_mjlab/LICENSE) and
+  [NOTICE](third_party/wuji_mjlab/NOTICE) retained. The reference command, residual joint action, observations,
+  tracking rewards and object randomization of its `pen_spin` task are used unchanged. `env_cfg.py` is derived from
+  the `pen_spin` task configuration; `mdp/commands.py` and `mdp/events.py` extend its reference command and object
+  wrench event.
+- [Msornerrrr/in-hand-rotation-mjlab](https://github.com/Msornerrrr/in-hand-rotation-mjlab) at `0ab03eb` in
+  `third_party/in_hand_rotation_mjlab`; [LICENSE](third_party/in_hand_rotation_mjlab/LICENSE) retained. The world
+  model, actor, critic and replay buffer are used unchanged. `train.py` is derived from its `scripts/wm/train_yaw.py`
+  (world-model fit, imagined-return actor update, TD(lambda) critic), and `world_model.py` follows the task interface
+  of its `world_model/gear_yaw.py`.
+
+Each derived file names its source in the license header. The other files of the task are ROBOTIS code. The HX5
+reference clips and start states, trained weights and exported deployment files are not distributed.
