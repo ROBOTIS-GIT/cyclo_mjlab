@@ -2,6 +2,13 @@
 Changelog for package cyclo_mjlab
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+* Added InHandRotationWorldModel: HX5-D20 Rev.3 tennis-ball spin trained with a world-model policy on the XM335 BAM actuator model, with evaluation and a numpy deployment export.
+* Added CLI, task-data, firmware-gain and deployment-export tests for InHandRotationWorldModel.
+* Added in-hand-rotation-mjlab as a submodule and updated the robotis_hand submodule to the Rev.3 MuJoCo model.
+* Contributors: Dayeon Woo
+
 1.1.3 (2026-11-30)
 ------------------
 * Updated the BlinkMimic submodule pointer to include CUDA graph warmup stream reuse, reducing peak reserved GPU memory.

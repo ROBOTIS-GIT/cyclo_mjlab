@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "cyclo_mjlab"
 version = "1.1.3"
 requires-python = ">=3.12,<3.13"
-license-files = ["LICENSE", "THIRD_PARTY_LICENSES.md", "source/tasks/supermimic/LICENSE.mjlab_research", "third_party/blinkmimic/LICENSE", "third_party/blinkmimic/THIRD_PARTY_NOTICES.md", "third_party/robotis_hand/LICENSE", "source/assets/robots/robotis_hand/LICENSE.robotis_hand"]
+license-files = ["LICENSE", "THIRD_PARTY_LICENSES.md", "source/tasks/supermimic/LICENSE.mjlab_research", "third_party/blinkmimic/LICENSE", "third_party/blinkmimic/THIRD_PARTY_NOTICES.md", "third_party/robotis_hand/LICENSE", "third_party/in_hand_rotation_mjlab/LICENSE", "source/assets/robots/robotis_hand/LICENSE.robotis_hand"]
 dependencies = [
     "better-actuator-models @ https://codeload.github.com/Rhoban/bam/tar.gz/62bd8ce12154340be97e06f7f41a0ca8f116d967",
     "mjlab==1.6.1",

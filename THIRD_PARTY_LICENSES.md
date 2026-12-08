@@ -147,3 +147,17 @@ The HX5-D20 XM335 simulation uses the Apache-2.0 licensed
 [Rhoban BAM runtime at `62bd8ce`](https://github.com/Rhoban/bam/tree/62bd8ce12154340be97e06f7f41a0ca8f116d967).
 The XM335 controller and fitted M6 JSON come from the October 2026 ROBOTIS
 XM335 identification handoff, controller contract `xm335_p256_slew_v1`.
+
+## InHandRotationWorldModel: in-hand-rotation-mjlab
+
+`source/tasks/in_hand_rotation_world_model` (HX5 tennis-ball spin with a world-model policy) uses an Apache-2.0
+project, pinned as a submodule and imported from its `src` directory at run time:
+
+- [Msornerrrr/in-hand-rotation-mjlab](https://github.com/Msornerrrr/in-hand-rotation-mjlab) at `0ab03eb` in
+  `third_party/in_hand_rotation_mjlab`; [LICENSE](third_party/in_hand_rotation_mjlab/LICENSE) retained. The world
+  model, actor, critic and replay buffer are used unchanged. `train.py` is derived from its `scripts/wm/train_yaw.py`
+  (world-model fit, imagined-return actor update, TD(lambda) critic), and `world_model.py` follows the task interface
+  of its `world_model/gear_yaw.py`.
+
+Each derived file names its source in the license header. The other files of the task are ROBOTIS code. The HX5
+reference motion and start states, trained weights and exported deployment files are not distributed.

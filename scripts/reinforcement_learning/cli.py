@@ -25,6 +25,7 @@ TASK_PREFIXES = {
     "blinkmimic": "Cyclo-BlinkMimic-",
     "beyondmimic": "Cyclo-BeyondMimic-",
     "supermimic": "Cyclo-SuperMimic-",
+    "in_hand_rotation_world_model": "Cyclo-InHandRotationWorldModel-",
 }
 
 
@@ -43,6 +44,10 @@ def task_names(family):
         from source.tasks.blinkmimic.config import TASKS
 
         return TASKS
+    if family == "in_hand_rotation_world_model":
+        from source.tasks.in_hand_rotation_world_model.config import TASKS
+
+        return list(TASKS)
 
     import source.tasks  # noqa: F401  # Register Cyclo tasks.
     from mjlab.tasks.registry import list_tasks
@@ -97,6 +102,10 @@ def route_command(action, argv=None):
         from source.tasks.supermimic.cli import main as supermimic_main
 
         supermimic_main([action, *remaining])
+    elif family == "in_hand_rotation_world_model":
+        from source.tasks.in_hand_rotation_world_model.cli import main as in_hand_rotation_world_model_main
+
+        in_hand_rotation_world_model_main(action, remaining)
     else:
         return remaining
     return None
