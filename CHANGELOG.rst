@@ -2,6 +2,14 @@
 Changelog for package cyclo_mjlab
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+1.1.4 (2026-12-09)
+------------------
+* Reduced BlinkMimic GPU memory usage for large motion libraries.
+* Added optional BlinkMimic critic value bounds.
+* Fixed BlinkMimic reset sampling at the final frame of motion clips.
+* Simplified K1 Rev.2 collision hulls while preserving foot meshes.
+* Contributors: Kiwoong Park
+
 1.1.3 (2026-11-30)
 ------------------
 * Updated the BlinkMimic submodule pointer to include CUDA graph warmup stream reuse, reducing peak reserved GPU memory.
