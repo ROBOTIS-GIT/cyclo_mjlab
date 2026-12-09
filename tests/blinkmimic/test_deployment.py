@@ -18,19 +18,25 @@ from source.tasks.blinkmimic.config.k1_rev1.robot_spec import make_robot
     "flags,history,future,reference_skip",
     [([], 10, 10, False), (["--hist", "3", "--goal_frames", "2", "--pi_ref_skip"], 3, 2, True)],
 )
+@pytest.mark.parametrize("nccdmax", [None, 32])
 def test_launcher_exports_resolved_training_config(
-    tmp_path, flags, history, future, reference_skip
+    tmp_path, flags, history, future, reference_skip, nccdmax
 ):
     # Execute the real trainer's argument parser and startup in an isolated process.
     # Stop at its first GPU-backed object; the launcher consumes the saved args.json.
     script = """
+import sys
 from unittest.mock import patch
 from source.tasks.blinkmimic.runtime import prepare
 from source.tasks.blinkmimic.worker import main
 prepare()
 class ReachedGpuInitialization(Exception):
     pass
-with patch('blinkmimic.kinematics.Kinematics', side_effect=ReachedGpuInitialization):
+def reached_gpu(robot, *args, **kwargs):
+    expected = int(sys.argv[sys.argv.index('--nccdmax') + 1]) if '--nccdmax' in sys.argv else None
+    assert robot.nccdmax == expected
+    raise ReachedGpuInitialization
+with patch('blinkmimic.kinematics.Kinematics', side_effect=reached_gpu):
     try:
         main()
     except ReachedGpuInitialization:
@@ -40,7 +46,7 @@ with patch('blinkmimic.kinematics.Kinematics', side_effect=ReachedGpuInitializat
 """
     child = subprocess.Popen(
         [sys.executable, "-c", script, "train", "--task", "Cyclo-BlinkMimic-K1-Rev1-001", "--robot", "k1",
-         "--log_dir", str(tmp_path), *flags],
+         "--log_dir", str(tmp_path), *flags, *([] if nccdmax is None else ["--nccdmax", str(nccdmax)])],
         cwd=ROOT, env={**os.environ, "CUDA_VISIBLE_DEVICES": ""},
         stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
     )
@@ -54,6 +60,9 @@ with patch('blinkmimic.kinematics.Kinematics', side_effect=ReachedGpuInitializat
     assert child.returncode == 0, stdout + stderr
     env_cfg = yaml.safe_load((tmp_path / "params/env.yaml").read_text())
     assert env_cfg["robot"]["joint_names"] == list(make_robot().joint_names)
+    assert env_cfg["robot"]["nccdmax"] == nccdmax
+    assert env_cfg["sim"]["nccdmax"] == nccdmax
+    assert yaml.safe_load((tmp_path / "params/agent.yaml").read_text())["nccdmax"] == nccdmax
     assert env_cfg["robot"]["robot_cfg"]["spec_fn"].endswith("._load_k1_rev1_spec")
     assert config_path == tmp_path / "params/sim2real.yaml"
     cfg = yaml.safe_load((tmp_path / "params/sim2real.yaml").read_text())

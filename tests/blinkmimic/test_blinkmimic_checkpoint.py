@@ -308,6 +308,11 @@ def test_saved_training_arguments_are_authoritative():
             log_dir="old",
             ckpt_light=True,
             wm_structured=True,
+            no_body_cache=True,
+            eprobe_max=4096,
+            eprobe_main_stream=True,
+            critic_value_cap=True,
+            nccdmax=32,
         )
     }
     assert training_arguments(saved) == [
@@ -332,8 +337,47 @@ def test_resume_uses_current_structured_dynamics_recipe(monkeypatch, current):
     assert ("--wm_structured" in flags) is current
 
 
+@pytest.mark.parametrize("saved_limit", [None, 32, 64])
+@pytest.mark.parametrize("current_limit", [None, 32, 64])
+def test_resume_uses_current_ccd_capacity(monkeypatch, saved_limit, current_limit):
+    from source.tasks.blinkmimic import cli
+    from source.tasks.blinkmimic.training.checkpoint import resume
+
+    saved = dict(args=dict(nccdmax=saved_limit, iterations=100), iteration=10)
+    monkeypatch.setattr(resume, "read_resume_checkpoint", lambda path: saved)
+    args, extra = cli.parse_arguments(
+        cli.create_parser(), "train",
+        ["Cyclo-BlinkMimic-K1-Rev2-001", *([] if current_limit is None else ["--nccdmax", str(current_limit)])],
+    )
+    recipe, _, extra = cli.resolve_training_resume(args, extra, "last.pt")
+    flags = [*recipe, *extra]
+    assert flags.count("--nccdmax") == int(current_limit is not None)
+    if current_limit is not None:
+        assert flags[flags.index("--nccdmax") + 1] == str(current_limit)
+
+
+@pytest.mark.parametrize("saved_cap", [None, False, True])
+@pytest.mark.parametrize("current_cap", [False, True])
+def test_resume_value_cap_only_uses_current_command(monkeypatch, saved_cap, current_cap):
+    from source.tasks.blinkmimic import cli
+    from source.tasks.blinkmimic.training.checkpoint import resume
+
+    settings = dict(iterations=100)
+    if saved_cap is not None:
+        settings["critic_value_cap"] = saved_cap
+    monkeypatch.setattr(resume, "read_resume_checkpoint", lambda path: dict(args=settings, iteration=10))
+    args, extra = cli.parse_arguments(
+        cli.create_parser(), "train",
+        ["Cyclo-BlinkMimic-K1-Rev2-001", *(["--critic_value_cap"] if current_cap else [])],
+    )
+    recipe, _, extra = cli.resolve_training_resume(args, extra, "last.pt")
+    assert [*recipe, *extra].count("--critic_value_cap") == int(current_cap)
+
+
+@pytest.mark.parametrize("saved_main_stream", [False, True])
+@pytest.mark.parametrize("current_main_stream", [False, True])
 def test_training_launcher_forwards_resume_and_saved_arguments(
-    tmp_path, monkeypatch
+    tmp_path, monkeypatch, saved_main_stream, current_main_stream
 ):
     import json
     from source.tasks.blinkmimic import cli, runtime
@@ -355,7 +399,7 @@ def test_training_launcher_forwards_resume_and_saved_arguments(
     )
     torch.save(
         dict(
-            args=dict(robot="k1", hist=7, iterations=2000),
+            args=dict(robot="k1", hist=7, iterations=2000, eprobe_main_stream=saved_main_stream),
             pi={},
             wm={},
             critic={},
@@ -386,13 +430,15 @@ def test_training_launcher_forwards_resume_and_saved_arguments(
     args, extra = cli.parse_arguments(
         parser,
         "train",
-        [task, "--agent.resume", "True", "--iterations", "3000"],
+        [task, "--agent.resume", "True", "--iterations", "3000",
+         *(["--eprobe_main_stream"] if current_main_stream else [])],
     )
     cli.run_training(args, extra)
     forwarded, kw = received[0]
     flags = kw["flags"]
     assert flags[flags.index("--resume") + 1] == str(run / "last.pt")
     assert flags[flags.index("--hist") + 1] == "7"
+    assert flags.count("--eprobe_main_stream") == int(current_main_stream)
     assert forwarded.motion_dir == forwarded.run_dir / "motions"
     assert forwarded.run_dir != run
     assert (run / "last.pt").read_bytes() == original
