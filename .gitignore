@@ -18,8 +18,6 @@ simulate/build
 .venv/
 .supermimic-data/
 .blinkmimic-data/
-# HX5 reference clips and start states are not distributed (InHandRotationWorldModel).
-source/assets/motions/HX5_D20_rev3/
 # Python package build outputs.
 build/
 dist/
