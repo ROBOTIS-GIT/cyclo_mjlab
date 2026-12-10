@@ -37,13 +37,6 @@ The repository currently provides:
 
 ![Motion-imitation demo](docs/videos/k1_mimic_dance_mjlab.webp)
 
-### HX5-D20 hand motion
-
-![Two palm-up HX5-D20 hands flexing corresponding joints with the XM335 BAM actuator model](docs/videos/hx5_d20_xm335_bam.webp)
-
-The two hands move through all 20 joint pairs in 24 simulated seconds.
-[Run the two-hand viewer](#run-the-two-hand-viewer).
-
 ### HX5-D20 in-hand tennis-ball rotation
 
 ![A palm-up HX5-D20 right hand rotates a tennis ball. The camera arcs around the center hand, pulls back to show 35 hands, then moves in again.](docs/videos/hx5_d20_tennis_spin.webp)
