@@ -21,9 +21,16 @@ Setup and the train / play / export commands are in the
 
 - `train.py --check`: compare the world-model rewards with the environment's on the CPU (about 2 minutes).
 - `play.py --kp 400,300`: evaluate at several firmware P gains; `--video spin.mp4` records one rollout.
-- `export.py --start STATE STEP`: skip the start-state search; `--video-s 0`: no video.
+- For the NumPy export (`--out FILE.npz`), `export.py --start STATE STEP`: skip the start-state search; `--video-s 0`: no video.
 
 Checkpoints go to `logs/in_hand_rotation_world_model/<task>/<time>/ckpt` every 500 steps.
+
+Training writes the resolved arguments under `training_args` in `params/sim2real.yaml`.
+It saves the final actor as `exported/policy.pt` (TorchScript) and `exported/policy.onnx`.
+Both accept a float32 `(batch, 143)` observation and return a `(batch, 20)` action.
+Use the reference NPZ and the filter settings in the YAML to turn the action into joint targets.
+To regenerate these files from a previous run, pass its `ckpt/actor_final.pt` to the export CLI.
+The command reads the run's `args.json`.
 
 ## Task data
 

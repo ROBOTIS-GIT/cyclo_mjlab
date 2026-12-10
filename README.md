@@ -44,6 +44,13 @@ The repository currently provides:
 The two hands move through all 20 joint pairs in 24 simulated seconds.
 [Run the two-hand viewer](#run-the-two-hand-viewer).
 
+### HX5-D20 in-hand tennis-ball rotation
+
+![A palm-up HX5-D20 right hand rotates a tennis ball. The camera arcs around the center hand, pulls back to show 35 hands, then moves in again.](docs/videos/hx5_d20_tennis_spin.webp)
+
+The same trained policy controls each Rev.3 hand from a different initial state.
+[Train or evaluate the tennis-ball policy](#inhandrotationworldmodel).
+
 ## Installation (Docker)
 
 Docker provides a consistent environment with the required Python packages,
@@ -255,18 +262,31 @@ The reference motion, ball target and start states are one file in the repositor
 (`source/assets/motions/HX5_D20_rev3/tennis_spin/tennis_spin.npz`); to build one from your own retargeted recording,
 see the [task README](source/tasks/in_hand_rotation_world_model/README.md#task-data).
 
+Preview the retargeted right-hand joint motion at the recorded rate in MuJoCo:
+
+```bash
+python scripts/tools/motion/replay_npz.py -f source/assets/motions/HX5_D20_rev3/tennis_spin/tennis_spin.npz --loop
+```
+
 ```bash
 python scripts/reinforcement_learning/train.py Cyclo-InHandRotationWorldModel-TennisSpin-HX5-Rev3-001 --envs 1024 --iters 4000
 
 python scripts/reinforcement_learning/play.py Cyclo-InHandRotationWorldModel-TennisSpin-HX5-Rev3-001 \
   logs/in_hand_rotation_world_model/Cyclo-InHandRotationWorldModel-TennisSpin-HX5-Rev3-001/<timestamp>/ckpt/actor_4000.pt
 
+# Regenerate the TorchScript and ONNX policies for this run.
 python scripts/reinforcement_learning/export.py --algorithm in_hand_rotation_world_model Cyclo-InHandRotationWorldModel-TennisSpin-HX5-Rev3-001 \
-  logs/in_hand_rotation_world_model/Cyclo-InHandRotationWorldModel-TennisSpin-HX5-Rev3-001/<timestamp>/ckpt/actor_4000.pt --out hx5_tennis.npz
+  logs/in_hand_rotation_world_model/Cyclo-InHandRotationWorldModel-TennisSpin-HX5-Rev3-001/<timestamp>/ckpt/actor_4000.pt
 ```
 
+At the end of training the run contains `exported/policy.pt` (TorchScript),
+`exported/policy.onnx` and `params/sim2real.yaml`. The YAML records the training arguments,
+joint order, control period, reference file and filtered action settings. Both policies take
+143 observations and return 20 normalized actions. The observation normalizer is included.
+For the NumPy-based hand deployment node, append `--out hx5_tennis.npz` to the export command.
+
 `play.py` prints the held share, spin, reference error and self-collision metrics (`--video spin.mp4` records a
-rollout). `export.py` writes the numpy deployment file of the real-hand node and replays its computation against the
+rollout). `export.py --out FILE.npz` writes the NumPy deployment file of the real-hand node and replays its computation against the
 simulator. 1024 environments for 4000 iterations take about 45 minutes on an L4. Task design, options and file
 layout: [task README](source/tasks/in_hand_rotation_world_model/README.md).
 

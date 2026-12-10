@@ -37,7 +37,8 @@ from mjlab.utils.lab_api.math import quat_apply_inverse
 
 from .config.task_spec import TaskSpec
 from .env_cfg import make_env_cfg
-from .hand import LINK_NAMES
+from .hand import FIRMWARE_KP, LINK_NAMES
+from .policy_bundle import export_run_policy, sim2real_config, write_sim2real
 from .world_model import MEM_DIM, CollisionHead, M, TennisWorldModelTask
 
 LOG_KEYS = ("wm", "term", "J", "imag_r", "v", "gn", "surv", "H", "wm_ball_mm", "wm_q_deg", "coll_prec", "coll_rec",
@@ -341,6 +342,7 @@ def train(spec: TaskSpec, args):
     (out / "ckpt").mkdir(parents=True, exist_ok=True)
     (out / "args.json").write_text(json.dumps(vars(args), indent=1))
 
+    write_sim2real(out / "params/sim2real.yaml", sim2real_config(spec, vars(args), FIRMWARE_KP))
     env = make_env(spec, args.envs, args.seed, dev)
     task = TennisWorldModelTask(env)
     actor = Actor(task.obs_dim, task.nj).to(dev)
@@ -383,6 +385,8 @@ def train(spec: TaskSpec, args):
         if it % args.save_every == 0:
             save(f"{it}")
     save("final")
+    log.close()
+    export_run_policy(spec, out / "ckpt/actor_final.pt", out)
     print("[in_hand_rotation_world_model] done", flush=True)
 
 

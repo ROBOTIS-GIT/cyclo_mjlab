@@ -18,6 +18,7 @@
 
 import argparse
 from datetime import datetime
+from pathlib import Path
 
 from . import LOG_ROOT, require_third_party
 from .config import TASKS
@@ -62,16 +63,25 @@ def main(action, argv):
 
             evaluate(TASKS[args.task], args.checkpoint, args.envs, kps, args.seconds, args.seed, args.json)
     elif action == "export":
-        from .export import export
-
         parser.add_argument("checkpoint", help="ckpt/actor_*.pt")
-        parser.add_argument("--out", required=True, help="deployment npz")
+        parser.add_argument("--out", help="write the legacy NumPy deployment file at this path")
+        parser.add_argument("--run-dir", type=Path, help="run containing args.json (default: parent of ckpt/)")
         parser.add_argument("--candidates", type=int, default=24)
         parser.add_argument("--kp", type=float, default=FIRMWARE_KP)
         parser.add_argument("--video-s", type=float, default=60.0, help="0: no video")
         parser.add_argument("--start", type=int, nargs=2, default=None, metavar=("STATE", "STEP"))
         args = parser.parse_args(argv)
-        export(TASKS[args.task], args.checkpoint, args.out, args.candidates, args.kp, video_s=args.video_s,
-               start=args.start)
+        if args.out is not None:
+            from .export import export
+
+            if args.run_dir is not None:
+                parser.error("--run-dir is only used for PT/ONNX export")
+            return export(TASKS[args.task], args.checkpoint, args.out, args.candidates, args.kp,
+                          video_s=args.video_s, start=args.start)
+        from .policy_bundle import export_run_policy
+
+        checkpoint = Path(args.checkpoint).expanduser().resolve()
+        run_dir = args.run_dir or checkpoint.parent.parent
+        export_run_policy(TASKS[args.task], checkpoint, run_dir.expanduser(), kp=args.kp)
     else:
         raise SystemExit(f"unknown action {action!r}")
