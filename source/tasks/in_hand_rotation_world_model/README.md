@@ -28,7 +28,15 @@ Checkpoints go to `logs/in_hand_rotation_world_model/<task>/<time>/ckpt` every 5
 Training writes the resolved arguments under `training_args` in `params/sim2real.yaml`.
 It saves the final actor as `exported/policy.pt` (TorchScript) and `exported/policy.onnx`.
 Both accept a float32 `(batch, 143)` observation and return a `(batch, 20)` action.
-Use the reference NPZ and the filter settings in the YAML to turn the action into joint targets.
+Read the joint order from `policy_joints` and the control period in seconds from `step_dt`.
+`joint_properties` lists each joint's default position, default velocity and MJCF position limits.
+The XM335 uses firmware position control, so the torque PD fields `stiffness` and `damping` are null.
+The firmware Position P Gain and nominal supply voltage are under `hx5.actuator`.
+
+At each control step, clip the policy output to `actions.joint_pos.clip` and multiply by its per-joint
+`scale`. Apply `hx5.action_filter` to this residual, starting from zero at reset. Then add the current
+reference joint angles from the NPZ (`actions.joint_pos.offset` is `reference_joint_pos`) to obtain the
+joint targets in radians.
 To regenerate these files from a previous run, pass its `ckpt/actor_final.pt` to the export CLI.
 The command reads the run's `args.json`.
 

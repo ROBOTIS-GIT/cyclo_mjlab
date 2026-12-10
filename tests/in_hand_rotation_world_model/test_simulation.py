@@ -3,6 +3,7 @@
 import numpy as np
 import pytest
 import torch
+import yaml
 
 from source.tasks.in_hand_rotation_world_model.config import TASKS
 
@@ -26,6 +27,46 @@ def play_env():
 def effective_kp(env):
     (actuator,) = env.scene["robot"].actuators
     return actuator.cfg.kp_fw * actuator.kp_scale
+
+
+def test_sim2real_yaml_matches_hand_and_reference_action(play_env, tmp_path):
+    from source.tasks.in_hand_rotation_world_model.hand import FIRMWARE_KP
+    from source.tasks.in_hand_rotation_world_model.policy_bundle import sim2real_config, write_sim2real
+
+    path = tmp_path / "params/sim2real.yaml"
+    write_sim2real(path, sim2real_config(TASKS[TASK], {"task": TASK}, kp=300.0))
+    config = yaml.safe_load(path.read_text())
+    robot = play_env.scene["robot"]
+    action = play_env.action_manager.get_term("finger_offset")
+    joints = list(action.cfg.joint_names)
+    assert config["policy_joints"] == list(config["joint_properties"]) == joints
+    assert config["step_dt"] == pytest.approx(play_env.step_dt)
+    for name, index in zip(joints, action.joint_ids.tolist(), strict=True):
+        prop = config["joint_properties"][name]
+        assert prop["default_position"] == pytest.approx(robot.data.default_joint_pos[0, index].item())
+        assert prop["default_velocity"] == pytest.approx(robot.data.default_joint_vel[0, index].item())
+        assert prop["position_limit"] == pytest.approx(robot.data.joint_pos_limits[0, index].tolist())
+        assert prop["stiffness"] is None and prop["damping"] is None
+
+    actuator = config["hx5"]["actuator"]
+    assert actuator["nominal_firmware_kp"] == FIRMWARE_KP
+    assert actuator["deployment_firmware_kp"] == 300.0
+    assert actuator["nominal_voltage"] == robot.actuators[0].cfg.vin
+
+    settings = config["actions"]["joint_pos"]
+    assert settings["offset"] == "reference_joint_pos"
+    action_filter = config["hx5"]["action_filter"]
+    reference = play_env.command_manager.get_term("reference").q_ref
+    action.reset()
+    offset = torch.full_like(reference, action_filter["initial_offset"])
+    scale = torch.tensor(settings["scale"])
+    assert scale.shape == (len(joints),)
+    for value in (2.0, -0.5):
+        raw = torch.full_like(reference, value)
+        offset = offset.lerp(scale * raw.clamp(*settings["clip"]), action_filter["alpha"])
+        action.process_actions(raw)
+        torch.testing.assert_close(reference + offset, action.target)
+    action.reset()
 
 
 def test_actuator_starts_at_the_training_firmware_gain(play_env):
