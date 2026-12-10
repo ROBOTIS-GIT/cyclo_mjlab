@@ -1,3 +1,4 @@
+import re
 import subprocess
 import sys
 
@@ -26,10 +27,16 @@ def test_mismatched_algorithm_rejected_before_import(monkeypatch):
     assert error.value.code == 2
 
 
-def test_listing_shows_the_registered_task(monkeypatch, capsys):
-    monkeypatch.setattr(sys, "argv", ["train.py", "--list-tasks", "--algorithm", FAMILY])
-    assert cli.route_command("train") is None
-    assert TASK in capsys.readouterr().out
+def test_train_and_environment_listings_show_the_same_hx5_tasks(capsys):
+    from scripts.list_envs import list_environments
+
+    task_id = re.compile(r"Cyclo-[\w-]*HX5[\w-]*")
+    assert cli.route_command("train", ["--list-tasks"]) is None
+    train_tasks = set(task_id.findall(capsys.readouterr().out))
+    assert TASK in train_tasks
+
+    assert list_environments("HX5") == len(train_tasks)
+    assert set(task_id.findall(capsys.readouterr().out)) == train_tasks
 
 
 def test_export_dispatch_knows_the_family():
