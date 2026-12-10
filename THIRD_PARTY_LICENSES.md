@@ -159,5 +159,8 @@ project, pinned as a submodule and imported from its `src` directory at run time
   (world-model fit, imagined-return actor update, TD(lambda) critic), and `world_model.py` follows the task interface
   of its `world_model/gear_yaw.py`.
 
-Each derived file names its source in the license header. The other files of the task are ROBOTIS code. The HX5
-reference motion and start states, trained weights and exported deployment files are not distributed.
+Each derived file names its source in the license header. The other source files of the task are ROBOTIS code.
+
+The repository includes the HX5-D20 Rev.3 [tennis-spin task data](source/assets/motions/HX5_D20_rev3/tennis_spin/tennis_spin.npz).
+This file contains the retargeted right-hand reference motion, the ball target and the hand and ball start states.
+Training checkpoints and exported policies are generated locally and are excluded from this distribution.
