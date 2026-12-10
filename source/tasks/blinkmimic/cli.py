@@ -202,6 +202,8 @@ def run_gui(args):
     ]
     if args.num_steps is not None:
         command.extend(["--num-steps", str(args.num_steps)])
+    if args.no_body_cache:
+        command.append("--no_body_cache")
     cache = args.cache_dir.resolve() if args.cache_dir else None
     return subprocess.run(
         command, cwd=ROOT, env=worker_environment(cache)
@@ -241,6 +243,11 @@ def create_parser():
     )
     parser.add_argument("task", choices=tuple(TASKS))
     parser.add_argument("--num-envs", "--num_envs", type=int)
+    parser.add_argument(
+        "--no_body_cache",
+        action="store_true",
+        help="Compute reference body states on demand instead of caching the full motion library",
+    )
     parser.add_argument(
         "--motion-dir",
         type=Path,
@@ -318,6 +325,8 @@ def parse_arguments(parser, action, argv):
     args, extra = parser.parse_known_args(argv)
     if args.num_envs is not None:
         extra.extend(["--num_envs", str(args.num_envs)])
+    if args.no_body_cache and (action == "train" or args.viewer == "headless"):
+        extra.append("--no_body_cache")
     if action == "train" and (args.checkpoint is not None or args.checkpoint_dir is not None):
         parser.error(
             "--checkpoint and --checkpoint-dir are only for play. "

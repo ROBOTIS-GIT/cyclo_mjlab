@@ -31,6 +31,19 @@ from source.tasks.blinkmimic.config.k1_rev1.robot_spec import (  # noqa: E402
 TEST_TASK = "Cyclo-BlinkMimic-K1-Rev1-001"
 
 
+@pytest.mark.parametrize("action,viewer", [("train", "viser"), ("play", "headless"), ("play", "viser")])
+@pytest.mark.parametrize("no_body_cache", [False, True])
+def test_body_cache_option_reaches_native_or_gui_parser(action, viewer, no_body_cache):
+    from source.tasks.blinkmimic.cli import create_parser, parse_arguments
+
+    args, extra = parse_arguments(
+        create_parser(), action,
+        [TEST_TASK, "--viewer", viewer, *(["--no_body_cache"] if no_body_cache else [])],
+    )
+    assert args.no_body_cache is no_body_cache
+    assert extra == (["--no_body_cache"] if no_body_cache and (action == "train" or viewer == "headless") else [])
+
+
 @pytest.mark.parametrize("option", ["--checkpoint", "--checkpoint-dir"])
 @pytest.mark.parametrize("resume", [False, True])
 def test_training_rejects_play_checkpoint_options(option, resume, capsys):
@@ -92,6 +105,18 @@ def test_nominal_pose_does_not_modify_shared_asset():
     assert r.default_joint_pos[".*_elbow_joint"] == 0.6
     assert get_k1_rev1_cfg().init_state.joint_pos[".*_elbow_joint"] == 0.95
     assert len(r.joint_names) == 23
+
+
+def test_k1_revisions_keep_default_ccd_capacity():
+    from dataclasses import asdict
+    from blinkmimic.env import make_sim
+    from source.tasks.blinkmimic.config.k1_rev2.robot_spec import make_robot as make_rev2
+
+    rev1, rev2 = make_robot(), make_rev2()
+    assert rev1.nccdmax is None
+    assert rev2.nccdmax is None
+    assert rev1.nconmax == rev2.nconmax == 128
+    assert asdict(make_sim(rev2))["nccdmax"] is None
 
 
 def test_fk_and_twists_match_mujoco():
@@ -215,6 +240,7 @@ def test_normalization_and_raw_goal_reference_skip_contract():
 def test_task_launcher_keeps_training_and_evaluation_isolated(
     tmp_path, monkeypatch, light, num_envs_option
 ):
+    from io import StringIO
     from types import SimpleNamespace
     from source.tasks.blinkmimic import cli
 
@@ -243,6 +269,7 @@ def test_task_launcher_keeps_training_and_evaluation_isolated(
 
         def __init__(self, command, **kwargs):
             commands.append(command)
+            self.stdout = StringIO()
             assert kwargs["env"]["WANDB_MODE"] == "disabled"
 
         def poll(self):
@@ -358,14 +385,16 @@ def test_task_launcher_keeps_training_and_evaluation_isolated(
     assert commands[-1][commands[-1].index("--task") + 1] == TEST_TASK
     assert commands[-1][commands[-1].index("--checkpoint") + 1] == str(ckpt)
     assert commands[-1][commands[-1].index("--motion-dir") + 1] == str(prepared[-1][1])
+    assert "--no_body_cache" not in commands[-1]
     assert prepared[-1][0] == TEST_TASK
     assert config_exports == [train]
     assert not (train / "play").exists()
     assert (train / "run-record.json").read_bytes() == record
     with pytest.raises(SystemExit) as result:
-        cli.main("play", [TEST_TASK, "--checkpoint", str(last)])
+        cli.main("play", [TEST_TASK, "--checkpoint", str(last), "--no_body_cache"])
     assert result.value.code == 0
     assert commands[-1][commands[-1].index("--checkpoint") + 1] == str(last)
+    assert "--no_body_cache" in commands[-1]
 
     default_run = tmp_path / "task-defaults"
     with pytest.raises(SystemExit) as result:
