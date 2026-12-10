@@ -7,8 +7,6 @@ import torch
 from source.tasks.in_hand_rotation_world_model.config import TASKS
 
 TASK = "Cyclo-InHandRotationWorldModel-TennisSpin-HX5-Rev3-001"
-pytestmark = pytest.mark.skipif(not TASKS[TASK].reference.is_file(),
-                                reason="HX5 reference data is not distributed with the repository")
 # Keys the real-hand deployment node reads from the exported file.
 DEPLOY_KEYS = ("algo", "n_layers", "obs_mean", "obs_std", "obs_eps", "cmd", "loop_a", "loop_b", "s0", "q_default",
                "lo", "hi", "q_start", "ctrl_dt", "act_scale", "res_clip", "act_alpha", "vel_scale", "joint_names")

@@ -16,7 +16,7 @@
 
 """Tennis-ball spin MDP terms."""
 
-from .actions import ReferenceOffsetActionCfg  # noqa: F401
+from .actions import CUTOFF_HZ, ReferenceOffsetActionCfg, lowpass_alpha  # noqa: F401
 from .events import bam_gain_voltage, palm_tilt, reset_from_start_states  # noqa: F401
 from .reference import MotionPlaybackCfg  # noqa: F401
 from .rewards import (  # noqa: F401

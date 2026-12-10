@@ -23,18 +23,11 @@ from mjlab.managers.event_manager import requires_model_fields
 
 from ..hand import FIXED_WRIST_POSE_W, JOINT_NAMES
 
-START_STATE_FPS = 30.0
-
-
-def load_start_states(paths, device, dtype=torch.float32) -> dict[str, torch.Tensor]:
-    """Load and concatenate start-state files."""
-    keys = ("q_hand", "ball_pos", "ball_quat", "frame")
-    parts = {key: [] for key in keys}
-    for path in paths:
-        with np.load(path) as f:
-            for key in keys:
-                parts[key].append(f[key].reshape(len(f[key]), -1))
-    return {key: torch.as_tensor(np.concatenate(parts[key]), dtype=dtype, device=device) for key in keys}
+def load_start_states(path, device, dtype=torch.float32) -> dict[str, torch.Tensor]:
+    """Load the start states (start_q_hand, start_ball_pos, start_ball_quat, start_frame) of a task data file."""
+    with np.load(path) as f:
+        return {key: torch.as_tensor(f[f"start_{key}"].reshape(len(f[f"start_{key}"]), -1), dtype=dtype,
+                                     device=device) for key in ("q_hand", "ball_pos", "ball_quat", "frame")}
 
 
 def write_start_state(env, env_ids, q, ball_pos, ball_quat, start, command_name="reference"):
@@ -56,12 +49,13 @@ class reset_from_start_states(ManagerTermBase):
 
     def __init__(self, cfg, env):
         super().__init__(env)
-        states = load_start_states(cfg.params["paths"], env.device)
+        states = load_start_states(cfg.params["path"], env.device)
         self.q, self.ball_pos, self.ball_quat = states["q_hand"], states["ball_pos"], states["ball_quat"]
         self.frame = states["frame"].squeeze(-1)
-        self.ratio = 1.0 / (env.step_dt * START_STATE_FPS)
+        with np.load(cfg.params["path"]) as f:
+            self.ratio = 1.0 / (env.step_dt * float(f["fps_in"]))  # start frames are retargeted-clip frames
 
-    def __call__(self, env, env_ids, paths, command_name="reference", drop: float = 0.0):
+    def __call__(self, env, env_ids, path, command_name="reference", drop: float = 0.0):
         if env_ids is None:
             env_ids = torch.arange(env.num_envs, device=env.device)
         motion = env.command_manager.get_term(command_name)

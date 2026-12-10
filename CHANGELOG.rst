@@ -2,12 +2,23 @@
 Changelog for package cyclo_mjlab
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Forthcoming
------------
+1.2.0 (2026-12-10)
+------------------
 * Added InHandRotationWorldModel: HX5-D20 Rev.3 tennis-ball spin trained with a world-model policy on the XM335 BAM actuator model, with evaluation and a numpy deployment export.
+* Added the task data (retargeted reference motion, ball target and start states) as one file, ``source/assets/motions/HX5_D20_rev3/tennis_spin/tennis_spin.npz``.
+* Added ``make_task_data.py``, which builds the task data (looped 50 Hz reference, HORA-style start states, ball target, fingertip contact offsets, the per-finger contact target set by each finger's role, and the spin target measured from a top-view video of the human hand) from a retargeted clip at its recorded frame rate and that video.
+* The policy step comes from the task data's frame time, the fingertip contact reward uses the contact offsets and contact targets of the task data, and the spin rewards use its spin target, instead of fixed values.
 * Added CLI, task-data, firmware-gain and deployment-export tests for InHandRotationWorldModel.
 * Added in-hand-rotation-mjlab as a submodule and updated the robotis_hand submodule to the Rev.3 MuJoCo model.
 * Contributors: Dayeon Woo
+
+1.1.4 (2026-12-09)
+------------------
+* Reduced BlinkMimic GPU memory usage for large motion libraries.
+* Added optional BlinkMimic critic value bounds.
+* Fixed BlinkMimic reset sampling at the final frame of motion clips.
+* Simplified K1 Rev.2 collision hulls while preserving foot meshes.
+* Contributors: Kiwoong Park
 
 1.1.3 (2026-11-30)
 ------------------

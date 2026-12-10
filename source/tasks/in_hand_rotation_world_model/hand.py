@@ -47,8 +47,9 @@ TIP_LINKS = tuple(f"finger_r_link{link_index(f, 4)}" for f in range(1, FINGERS +
 FINGER_COLLISION_GEOMS = (r"^finger_r_link\d+_hx5_d20_.*_collision$",)
 HAND_COLLISION_GEOMS = (rf"^{PALM}_collision_\d+$",) + FINGER_COLLISION_GEOMS
 
-BALL_RADIUS_M = 0.0335
-BALL_MASS_KG = 0.058
+# tennis ball
+BALL_RADIUS_M = 0.0335  # set for the tennis-ball spin task
+BALL_MASS_KG = 0.058  # set for the tennis-ball spin task
 
 
 def link_collision_prefix(k: int) -> str:
@@ -105,7 +106,7 @@ def ball_spec() -> mujoco.MjSpec:
     body = spec.worldbody.add_body(name="ball", pos=[0, 0, 0.4])
     body.add_freejoint(name="ball_free")
     body.add_geom(name="ball", type=mujoco.mjtGeom.mjGEOM_SPHERE, size=[BALL_RADIUS_M, 0, 0], mass=BALL_MASS_KG,
-                  rgba=[0.85, 0.95, 0.2, 1], friction=[1.0, 0.005, 0.0001])
+                  rgba=[0.85, 0.95, 0.2, 1], friction=[1.0, 0.005, 0.0001])  # tennis-ball felt
     return spec
 
 

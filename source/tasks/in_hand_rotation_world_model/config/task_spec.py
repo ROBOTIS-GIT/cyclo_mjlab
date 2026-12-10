@@ -22,8 +22,7 @@ from pathlib import Path
 
 @dataclass(frozen=True)
 class TaskSpec:
-    """Hand model, reference motion and start states of one task."""
+    """Hand model and task data (reference motion, ball target and start states) of one task."""
 
     hand_xml: Path
-    reference: Path
-    start_states: tuple[Path, ...]
+    data: Path

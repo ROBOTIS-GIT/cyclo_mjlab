@@ -23,6 +23,9 @@ import torch
 from mjlab.managers.action_manager import ActionTerm, ActionTermCfg
 
 
+CUTOFF_HZ = 5.0  # low-pass cutoff of the policy offset
+
+
 def lowpass_alpha(cutoff_hz: float, dt: float) -> float:
     """Return the smoothing factor of a first-order low-pass filter."""
     return 1.0 - math.exp(-2.0 * math.pi * cutoff_hz * dt)
@@ -39,7 +42,7 @@ class ReferenceOffsetActionCfg(ActionTermCfg):
 
     joint_names: tuple[str, ...]
     scale: float = 0.5  # rad per unit action
-    alpha: float = lowpass_alpha(5.0, 0.02)
+    alpha: float  # offset filter factor per policy step, lowpass_alpha(CUTOFF_HZ, step dt)
 
     def build(self, env):
         return ReferenceOffsetAction(self, env)

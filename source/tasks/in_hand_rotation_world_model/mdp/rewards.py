@@ -23,26 +23,23 @@ from mjlab.utils.lab_api.math import quat_apply_inverse
 from ..hand import BALL_RADIUS_M, FINGERS, JOINT_NAMES, LINK_NAMES, TIP_LINKS, link_collision_prefix, link_index
 from .reference import palm_frame
 
-SPIN_TARGET = -0.65  # rad/s
-BALL_SIGMA = 0.03  # m
-OVERSPEED = 1.2
-LOST_DIST = 0.06  # m
-STEADY_TAU = 0.15  # s
-STEADY_WARM_S = 0.5  # s
-SMOOTH_SIGMA = 0.5 * torch.pi / 180.0  # rad
-SMOOTH_WARM = 3  # steps
+BALL_SIGMA = 0.03  # m, ball distance from its target where the position reward falls to 1/e; set for the tennis-ball spin task
+OVERSPEED = 1.2  # spin faster than this multiple of the target is penalized; set for the tennis-ball spin task
+LOST_DIST = 0.06  # m, ball this far from its target ends the episode; set for the tennis-ball spin task
+STEADY_TAU = 0.15  # s, averaging time of the spin speed for the steady-spin penalty; set for the tennis-ball spin task
+STEADY_WARM_S = 0.5  # s, no steady-spin penalty while the spin starts up; set for the tennis-ball spin task
+SMOOTH_SIGMA = 0.5 * torch.pi / 180.0  # rad, residual second difference counted as one unit of jerk
+SMOOTH_WARM = 3  # steps, no jerk penalty until the residual has two past steps
 
-JOINT_SIGMA = 0.12  # rad
-LINK_SIGMA = 0.02  # m
+JOINT_SIGMA = 0.12  # rad, joint error from the reference where the joint reward falls to 1/e
+LINK_SIGMA = 0.02  # m, link position error where the link reward falls to 1/e
 
-TIP_LINK_IDX = (4, 8, 12, 16, 20)
-TIP_OFFSET = (0.0528, 0.0339, 0.0347, 0.0343, 0.0328)  # m
-CONTACT_MARGIN, CONTACT_WIDTH = 0.0015, 0.001  # m
-CONTACT_TARGET = (0.8, 0.5, 0.5, 0.5, 0.0)
-CONTACT_TAU = 1.0  # s
-NEAR_SCALE = 0.015  # m
-W_MISSING = -4.0
-W_NEAR = 1.2
+TIP_LINK_IDX = tuple(LINK_NAMES.index(n) for n in TIP_LINKS)  # tip links among LINK_NAMES
+CONTACT_MARGIN, CONTACT_WIDTH = 0.0015, 0.001  # m, contact counts up to this beyond the offset, soft over the width; set for the tennis-ball spin task
+CONTACT_TAU = 1.0  # s, averaging time of the contact share
+NEAR_SCALE = 0.015  # m, distance over which a fingertip short of its share is still rewarded for nearing; set for the tennis-ball spin task
+W_MISSING = -4.0  # per unit of contact share below the target; set for the tennis-ball spin task
+W_NEAR = 1.2  # nearing reward of a fingertip below its share; set for the tennis-ball spin task
 
 
 def smooth_terms(r, r1, r2):
@@ -61,14 +58,14 @@ def _constant(values, device):
     return _CONSTANTS[key]
 
 
-def spin_terms(wz, target=SPIN_TARGET, allow=OVERSPEED):
+def spin_terms(wz, target, allow=OVERSPEED):
     """Return the spin reward and the overspeed penalty."""
     sign = 1.0 if target >= 0 else -1.0
     return ((sign * wz).clamp(-abs(target), abs(target)) / abs(target),
             ((sign * wz - allow * abs(target)) / abs(target)).clamp(0.0, 2.0))
 
 
-def steady_terms(wz, ema, warm, dt, target=SPIN_TARGET):
+def steady_terms(wz, ema, warm, dt, target):
     """Return the steady-spin penalty and the updated spin EMA."""
     a = dt / max(STEADY_TAU, dt)
     ema = (1 - a) * ema + a * wz
@@ -87,9 +84,16 @@ def geom_index(names, k):
     return i
 
 
-def contact_terms(tip_dist, ema, dt):
-    """Return the fingertip contact reward and the updated contact EMA."""
-    offset, target = _constant(TIP_OFFSET, tip_dist.device), _constant(CONTACT_TARGET, tip_dist.device)
+def contact_terms(tip_dist, ema, dt, tip_offset, target):
+    """Return the fingertip contact reward and the updated contact EMA.
+
+    tip_dist is the distance from each tip link origin to the ball surface; tip_offset is that distance at contact
+    (see make_task_data.tip_offsets); target is the wanted share of time in contact of each fingertip
+    (make_task_data --contact-target).
+    Set target by each finger's role: 0.8 supports the ball from the opposite side, 0.5 rolls it, 0 only touches now
+    and then (a nonzero target pulls such a finger toward the ball and makes it shake).
+    """
+    offset, target = _constant(tuple(tip_offset), tip_dist.device), _constant(tuple(target), tip_dist.device)
     contact = torch.sigmoid((offset + CONTACT_MARGIN - tip_dist) / CONTACT_WIDTH)
     a = dt / CONTACT_TAU
     ema = (1 - a) * ema + a * contact
@@ -149,11 +153,11 @@ def _spin_z(env):
     return env.scene["ball"].data.root_link_ang_vel_w[:, 2]
 
 
-def spin(env, target: float = SPIN_TARGET):
+def spin(env, target: float):
     return spin_terms(_spin_z(env), target)[0]
 
 
-def overspeed(env, target: float = SPIN_TARGET, allow: float = OVERSPEED):
+def overspeed(env, target: float, allow: float = OVERSPEED):
     return spin_terms(_spin_z(env), target, allow)[1]
 
 
@@ -177,7 +181,7 @@ class steady_spin(ManagerTermBase):
     def reset(self, env_ids=None):
         self.ema[env_ids if env_ids is not None else slice(None)] = 0.0
 
-    def __call__(self, env, target: float = SPIN_TARGET):
+    def __call__(self, env, target: float):
         warm = (env.episode_length_buf.float() * env.step_dt > STEADY_WARM_S).float()
         penalty, self.ema = steady_terms(_spin_z(env), self.ema, warm, env.step_dt, target)
         return penalty
@@ -188,7 +192,7 @@ class ball_contact(ManagerTermBase):
 
     def __init__(self, cfg, env):
         super().__init__(env)
-        self.target = torch.tensor(CONTACT_TARGET, device=env.device)
+        self.target = torch.tensor(cfg.params["contact_target"], device=env.device)
         self.ema = self.target.repeat(env.num_envs, 1)
         robot = env.scene["robot"]
         self.ids = torch.tensor([robot.body_names.index(n) for n in TIP_LINKS],
@@ -197,10 +201,11 @@ class ball_contact(ManagerTermBase):
     def reset(self, env_ids=None):
         self.ema[env_ids if env_ids is not None else slice(None)] = self.target
 
-    def __call__(self, env):
+    def __call__(self, env, tip_offset, contact_target):
         tip = env.scene["robot"].data.body_link_pos_w[:, self.ids]
         ball = env.scene["ball"].data.root_link_pos_w
-        reward, self.ema = contact_terms((tip - ball[:, None]).norm(dim=-1) - BALL_RADIUS_M, self.ema, env.step_dt)
+        reward, self.ema = contact_terms((tip - ball[:, None]).norm(dim=-1) - BALL_RADIUS_M, self.ema, env.step_dt,
+                                         tip_offset, contact_target)
         return reward
 
 

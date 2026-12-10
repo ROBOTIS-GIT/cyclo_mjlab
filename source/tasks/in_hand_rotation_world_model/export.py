@@ -58,7 +58,7 @@ class Deployment:
         motion.t[:] = saved
         env.close()
 
-        with np.load(spec.reference) as f:
+        with np.load(spec.data) as f:
             period = int(round(float(f["loop_s"]) / self.dt))
         seam, period = min(
             (np.abs(self.cmd[length - 1 - p:length - 1] - self.cmd[length - 1 - 2 * p:length - 1 - p]).max(), p)
@@ -68,7 +68,7 @@ class Deployment:
         print(f"clip {length} steps, repeating section {self.loop_a}-{self.loop_b} ({period * self.dt:.1f} s), "
               f"seam error {seam:.4f}")
 
-        self.start = load_start_states(spec.start_states, "cpu", torch.float64)  # saved in the npz as is
+        self.start = load_start_states(spec.data, "cpu", torch.float64)  # saved in the npz as is
 
     @staticmethod
     def _command_at(motion, step):

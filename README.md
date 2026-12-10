@@ -251,8 +251,9 @@ The HX5-D20 Rev.3 right hand, palm up, spins a tennis ball while following a ret
 is trained with the world-model learner of in-hand-rotation-mjlab, with the joints driven by the XM335 BAM model at
 the firmware P gain 400 (`model:=hx5_d20_rev3` launch). It needs all submodules
 (`git submodule update --init --recursive`), since the task registry also loads the K1 and SuperMimic tasks.
-The reference motion and start states are not distributed; the expected layout is in the
-[task README](source/tasks/in_hand_rotation_world_model/README.md#task-data).
+The reference motion, ball target and start states are one file in the repository
+(`source/assets/motions/HX5_D20_rev3/tennis_spin/tennis_spin.npz`); to build one from your own retargeted recording,
+see the [task README](source/tasks/in_hand_rotation_world_model/README.md#task-data).
 
 ```bash
 python scripts/reinforcement_learning/train.py Cyclo-InHandRotationWorldModel-TennisSpin-HX5-Rev3-001 --envs 1024 --iters 4000

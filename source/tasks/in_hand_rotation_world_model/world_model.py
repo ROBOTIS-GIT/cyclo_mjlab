@@ -164,6 +164,8 @@ class TennisWorldModelTask:
         self.spin_target = float(rm.get_term_cfg("spin").params["target"])
         self.collision_ids = torch.tensor(R.collision_ids(env.scene["self_touch"]), device=self.dev)
         self.tip_links = torch.tensor(R.TIP_LINK_IDX, device=self.dev)
+        self.tip_offset = rm.get_term_cfg("contact").params["tip_offset"]
+        self.contact_target = rm.get_term_cfg("contact").params["contact_target"]
         friction = env.sim.model.geom_friction
         friction = (friction[0] if friction.ndim == 3 else friction)[:, 0]
         hand = self.robot.indexing.geom_ids.long()
@@ -246,7 +248,8 @@ class TennisWorldModelTask:
         warm = (age * self.dt > R.STEADY_WARM_S).float()
         t["steady"], ema = R.steady_terms(wz, mem[..., M["ema"]].squeeze(-1), warm, self.dt, self.spin_target)
         tip_dist = (links[..., self.tip_links, :] - p.unsqueeze(-2)).norm(dim=-1) - BALL_RADIUS_M
-        t["contact"], contact = R.contact_terms(tip_dist, mem[..., M["contact"]], self.dt)
+        t["contact"], contact = R.contact_terms(tip_dist, mem[..., M["contact"]], self.dt, self.tip_offset,
+                                                    self.contact_target)
         t["link_track"] = R.link_terms(links, self.ref_links[frame])
         t["joint_track"] = R.joint_terms(q, self.ref_q[frame])
         t["action_rate"] = R.action_rate_terms(a, mem[..., M["a1"]])
