@@ -23,6 +23,8 @@ The repository currently provides:
 - **SuperMimic**: differentiable world-model motion tracking with native MuJoCo/mjlab tasks
 - **BlinkMimic**: isolated released recipe with a K1 Rev.1 exact-state reference adapter
 - [HX5-D20 Rev.2 hands](#hx5-d20-rev2-hands) with selectable actuators and a two-hand viewer
+- [InHandRotationWorldModel](#inhandrotationworldmodel): HX5-D20 Rev.3 tennis-ball spin with a world-model policy
+  on the XM335 BAM model
 
 > [!IMPORTANT]
 > This repository currently uses MJLab 1.6.1, MuJoCo 3.11.0, and Python 3.12.
@@ -35,12 +37,12 @@ The repository currently provides:
 
 ![Motion-imitation demo](docs/videos/k1_mimic_dance_mjlab.webp)
 
-### HX5-D20 hand motion
+### HX5-D20 in-hand tennis-ball rotation
 
-![Two palm-up HX5-D20 hands flexing corresponding joints with the XM335 BAM actuator model](docs/videos/hx5_d20_xm335_bam.webp)
+![A palm-up HX5-D20 right hand rotates a tennis ball. The camera arcs around the center hand, pulls back to show 35 hands, then moves in again.](docs/videos/hx5_d20_tennis_spin.webp)
 
-The two hands move through all 20 joint pairs in 24 simulated seconds.
-[Run the two-hand viewer](#run-the-two-hand-viewer).
+The same trained policy controls each Rev.3 hand from a different initial state.
+[Train or evaluate the tennis-ball policy](#inhandrotationworldmodel).
 
 ## Installation (Docker)
 
@@ -243,13 +245,52 @@ Replace `<timestamp>` with the training run directory. Select
 bundles use `--checkpoint-dir` without requiring W&B sync; they are not PPO
 checkpoint files.
 
+### InHandRotationWorldModel
+
+The HX5-D20 Rev.3 right hand, palm up, spins a tennis ball while following a retargeted human reference. The policy
+is trained with the world-model learner of in-hand-rotation-mjlab, with the joints driven by the XM335 BAM model at
+the firmware P gain 400 (`model:=hx5_d20_rev3` launch). It needs all submodules
+(`git submodule update --init --recursive`), since the task registry also loads the K1 and SuperMimic tasks.
+The reference motion, ball target and start states are one file in the repository
+(`source/assets/motions/HX5_D20_rev3/tennis_spin/tennis_spin.npz`); to build one from your own retargeted recording,
+see the [task README](source/tasks/in_hand_rotation_world_model/README.md#task-data).
+
+Preview the retargeted right-hand joint motion at the recorded rate in MuJoCo:
+
+```bash
+python scripts/tools/motion/replay_npz.py -f source/assets/motions/HX5_D20_rev3/tennis_spin/tennis_spin.npz --loop
+```
+
+```bash
+python scripts/reinforcement_learning/train.py Cyclo-InHandRotationWorldModel-TennisSpin-HX5-Rev3-001 --envs 1024 --iters 4000
+
+python scripts/reinforcement_learning/play.py Cyclo-InHandRotationWorldModel-TennisSpin-HX5-Rev3-001 \
+  logs/in_hand_rotation_world_model/Cyclo-InHandRotationWorldModel-TennisSpin-HX5-Rev3-001/<timestamp>/ckpt/actor_4000.pt
+
+# Regenerate the TorchScript and ONNX policies for this run.
+python scripts/reinforcement_learning/export.py --algorithm in_hand_rotation_world_model Cyclo-InHandRotationWorldModel-TennisSpin-HX5-Rev3-001 \
+  logs/in_hand_rotation_world_model/Cyclo-InHandRotationWorldModel-TennisSpin-HX5-Rev3-001/<timestamp>/ckpt/actor_4000.pt
+```
+
+At the end of training the run contains `exported/policy.pt` (TorchScript),
+`exported/policy.onnx` and `params/sim2real.yaml`. The YAML records the training arguments,
+joint order, control period, reference file and filtered action settings. Both policies take
+143 observations and return 20 normalized actions. The observation normalizer is included.
+For the NumPy-based hand deployment node, append `--out hx5_tennis.npz` to the export command.
+
+`play.py` prints the held share, spin, reference error and self-collision metrics (`--video spin.mp4` records a
+rollout). `export.py --out FILE.npz` writes the NumPy deployment file of the real-hand node and replays its computation against the
+simulator. 1024 environments for 4000 iterations take about 45 minutes on an L4. Task design, options and file
+layout: [task README](source/tasks/in_hand_rotation_world_model/README.md).
+
 ## HX5-D20 Rev.2 hands
 
 Both hands support the same hardware-fitted XM335-T323-T BAM model across all
 20 joints per hand. Each hand uses its own joint axes and signed ranges, so
 corresponding left and right joints can flex in opposite angle directions.
-The hand assets and viewer can be used directly. A registered HX5 RL task is
-still needed to train a policy with the project training script.
+The hand assets and viewer can be used directly. A Rev.2 hand runs the
+[InHandRotationWorldModel](#inhandrotationworldmodel) Rev.3 policy when it is
+launched with the Rev.3 servo settings.
 
 ### Run the two-hand viewer
 
@@ -396,5 +437,7 @@ reference-data and external-weight rights are described separately in
 - **HybridRobotics/SuperMimic**: Apache License 2.0 with BSD-3-Clause math notices;
   original license, acknowledgements and modification record in
   [third_party/supermimic/PATCHES.md](third_party/supermimic/PATCHES.md)
+- **Msornerrrr/in-hand-rotation-mjlab**: Apache License 2.0, original
+  [LICENSE](third_party/in_hand_rotation_mjlab/LICENSE); see [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)
 - **fuyichen0725/blinkmimic**: [MIT](third_party/blinkmimic/LICENSE), with original
   [InstantTrack / supermimic_vibed notices](third_party/blinkmimic/THIRD_PARTY_NOTICES.md).

@@ -57,6 +57,67 @@ def test_body_state_requires_explicit_model(tmp_path):
         load_exact(path, [])
 
 
+def test_checkpoint_bins_match_terminal_frame_reset_fix(tmp_path):
+    from source.tasks.blinkmimic.training.checkpoint.sampler import clip_bins, sampler_clips, transfer_sampler
+
+    robot = make_robot()
+    files = []
+    for frames in (301, 302, 351):
+        path = tmp_path / f"clip_{frames}.npz"
+        reference(path, robot.joint_names, frames=frames)
+        files.append(path)
+    directory = tmp_path / "motions"
+    prepare_library(files, directory, robot.joint_names)
+    motion = ExactMotionLib.from_dir(directory, robot, Kinematics(robot, "cpu"), "cpu")
+    clips = sampler_clips(directory)
+    layout = clip_bins(clips)
+    assert [len(row[2]) for row in layout.values()] == [6, 7, 7]
+    for index, row in enumerate(layout.values()):
+        assert list(row[2]) == (motion.bin_clip == index).nonzero().flatten().tolist()
+    values = torch.arange(motion.num_bins, dtype=torch.float32)
+    control = {"env_bins": {name: values.clone() for name in ("bin_G", "bin_fail", "bin_w_avg")}}
+    restored = transfer_sampler(control, clips, clips[::-1], {})
+    assert restored["env_bins"]["bin_G"].tolist() == list(range(13, 20)) + list(range(6, 13)) + list(range(6))
+
+
+@pytest.mark.parametrize("calibrated_contact", [False, True])
+def test_optional_body_cache_preserves_rewards_features_and_gradients(tmp_path, calibrated_contact):
+    from blinkmimic.mdp import MDP
+
+    robot = make_robot()
+    kin = Kinematics(robot, "cpu")
+    files = [tmp_path / "a.npz", tmp_path / "b.npz"]
+    for index, path in enumerate(files):
+        reference(path, robot.joint_names, frames=4 + index)
+    library = tmp_path / "motions"
+    prepare_library(files, library, robot.joint_names)
+    cached = ExactMotionLib.from_dir(library, robot, kin, "cpu")
+    uncached = ExactMotionLib.from_dir(library, robot, kin, "cpu", cache_bodies=False)
+    assert cached.body_cached and not uncached.body_cached
+    assert all(not hasattr(uncached, name) for name in ("body_p", "body_R", "body_v", "body_w"))
+    frames = torch.tensor([0, 3, 4, 8, 4])
+    for actual, expected in zip(uncached.body_state(frames), cached.body_state(frames)):
+        torch.testing.assert_close(actual, expected)
+    feet = [robot.tracked_bodies.index(name) for name in ("left_ankle_roll_link", "right_ankle_roll_link")]
+    if calibrated_contact:
+        uncached.fk_chunk = 2  # Include partial chunks and clip boundaries.
+        cached.set_ref_contact(feet)
+        uncached.set_ref_contact(feet)
+        torch.testing.assert_close(uncached.ref_contact, cached.ref_contact)
+    results = []
+    for motion in (cached, uncached):
+        mdp = MDP(kin, motion, torch.tensor(robot.default_joint_pos_list()), robot.num_joints + 1)
+        mdp.feet = feet
+        state = tuple(value.clone().requires_grad_() for value in motion.ref_state(frames))
+        action = torch.zeros(len(frames), robot.num_joints)
+        reward = mdp.reward(state, frames, action, action, w_contact=0.25)
+        features = mdp.critic_features(state, frames, torch.zeros(len(frames), mdp.xi_dim))
+        gradients = torch.autograd.grad(reward.sum() + features.sum(), state)
+        results.append((reward.detach(), features.detach(), *gradients))
+    for actual, expected in zip(results[1], results[0]):
+        torch.testing.assert_close(actual, expected)
+
+
 def test_preparation_and_relocation_preserve_order_states_and_boundaries(tmp_path):
     robot = make_robot()
     a, b = tmp_path / "second.npz", tmp_path / "first.npz"
