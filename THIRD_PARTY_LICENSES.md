@@ -97,6 +97,7 @@ title or non-infringement. Apache redistribution conditions are in
 | Material | Checked scope | Remaining limits |
 | --- | --- | --- |
 | K1 MJCF, meshes and robot assets | [ai_sapiens](https://github.com/ROBOTIS-GIT/ai_sapiens) materials in `third_party/ai_sapiens`; see the [upstream license](third_party/ai_sapiens/LICENSE) and [local notice](source/assets/robots/ai_sapiens/LICENSE.ai_sapiens) | Upstream license declaration was checked; independent CAD/mesh authorship and third-party permissions were not audited |
+| HX5-D20 MJCF, meshes and robot assets | [robotis_hand](https://github.com/ROBOTIS-GIT/robotis_hand) materials in `third_party/robotis_hand`; see the [upstream license](third_party/robotis_hand/LICENSE) and [local notice](source/assets/robots/robotis_hand/LICENSE.robotis_hand) | Upstream license declaration was checked; independent CAD/mesh authorship and third-party permissions were not audited |
 | Trained/pretrained weights | No `.pt`, `.pth`, `.onnx` or `.ckpt` files are tracked or added by the feature; local smoke outputs stay ignored | User-provided W&B bundles and external datasets/weights were not inspected or cleared by this review; their terms are separate from the code license |
 
 Reference motions are subject to the terms of their source datasets.
@@ -139,3 +140,27 @@ algorithmic lineage does not make these codebases or licenses identical.
 No new motion library, private dataset, trained weight or exported model is
 distributed by the BlinkMimic feature. Those materials have separate provenance
 and usage/redistribution conditions; the software license does not clear them.
+
+## Better Actuator Models
+
+The HX5-D20 XM335 simulation uses the Apache-2.0 licensed
+[Rhoban BAM runtime at `62bd8ce`](https://github.com/Rhoban/bam/tree/62bd8ce12154340be97e06f7f41a0ca8f116d967).
+The XM335 controller and fitted M6 JSON come from the October 2026 ROBOTIS
+XM335 identification handoff, controller contract `xm335_p256_slew_v1`.
+
+## InHandRotationWorldModel: in-hand-rotation-mjlab
+
+`source/tasks/in_hand_rotation_world_model` (HX5 tennis-ball spin with a world-model policy) uses an Apache-2.0
+project, pinned as a submodule and imported from its `src` directory at run time:
+
+- [Msornerrrr/in-hand-rotation-mjlab](https://github.com/Msornerrrr/in-hand-rotation-mjlab) at `0ab03eb` in
+  `third_party/in_hand_rotation_mjlab`; [LICENSE](third_party/in_hand_rotation_mjlab/LICENSE) retained. The world
+  model, actor, critic and replay buffer are used unchanged. `train.py` is derived from its `scripts/wm/train_yaw.py`
+  (world-model fit, imagined-return actor update, TD(lambda) critic), and `world_model.py` follows the task interface
+  of its `world_model/gear_yaw.py`.
+
+Each derived file names its source in the license header. The other source files of the task are ROBOTIS code.
+
+The repository includes the HX5-D20 Rev.3 [tennis-spin task data](source/assets/motions/HX5_D20_rev3/tennis_spin/tennis_spin.npz).
+This file contains the retargeted right-hand reference motion, the ball target and the hand and ball start states.
+Training checkpoints and exported policies are generated locally and are excluded from this distribution.

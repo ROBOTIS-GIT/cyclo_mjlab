@@ -19,12 +19,17 @@
 #   python scripts/visualize_robot.py k1 --mode both
 #   python scripts/visualize_robot.py k1 --mode visual
 #   python scripts/visualize_robot.py k1 --mode collision
+#   python scripts/visualize_robot.py hx5_d20_right --mode visual
+#   python scripts/visualize_robot.py hx5_d20_left --mode collision
+#   python scripts/visualize_robot.py hx5_d20_right_rev3 --mode visual
+#   python scripts/visualize_robot.py hx5_d20_left_rev3 --mode visual
 
 """Visualize robot meshes and collision geoms with a consistent color scheme."""
 
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 import time
 from collections.abc import Callable
@@ -40,10 +45,23 @@ import mujoco.viewer
 
 from mjlab.entity import Entity, EntityCfg
 from source.assets.robots.ai_sapiens.k1_rev1 import get_k1_rev1_cfg
+from source.assets.robots.robotis_hand import (
+  get_hx5_d20_left_rev2_cfg,
+  get_hx5_d20_left_rev3_cfg,
+  get_hx5_d20_right_rev2_cfg,
+  get_hx5_d20_right_rev3_cfg,
+)
 
 
 ROBOT_BUILDERS: dict[str, Callable[[], EntityCfg]] = {
   "k1": get_k1_rev1_cfg,
+  "hx5_d20_rev2_right": get_hx5_d20_right_rev2_cfg,
+  "hx5_d20_right": get_hx5_d20_right_rev2_cfg,
+  "hx5_d20_left": get_hx5_d20_left_rev2_cfg,
+  "hx5_d20_right_rev2": get_hx5_d20_right_rev2_cfg,
+  "hx5_d20_left_rev2": get_hx5_d20_left_rev2_cfg,
+  "hx5_d20_right_rev3": get_hx5_d20_right_rev3_cfg,
+  "hx5_d20_left_rev3": get_hx5_d20_left_rev3_cfg,
 }
 
 
@@ -59,8 +77,39 @@ def _parse_args() -> argparse.Namespace:
   return parser.parse_args()
 
 
+def _check_hand_viewer_glx() -> None:
+  if sys.platform != "linux" or not os.environ.get("DISPLAY"):
+    return
+  if "__GLX_VENDOR_LIBRARY_NAME" in os.environ or "LIBGL_ALWAYS_SOFTWARE" in os.environ:
+    return
+
+  import glfw
+
+  # MuJoCo exits the process if its viewer cannot create a window.
+  if not glfw.init():
+    return
+  try:
+    glfw.window_hint(glfw.VISIBLE, glfw.FALSE)
+    window = glfw.create_window(32, 32, "GLX check", None, None)
+    if window:
+      glfw.destroy_window(window)
+      return
+    _, message = glfw.get_error()
+  finally:
+    glfw.terminate()
+
+  if message and b"GLX:" in message:
+    print("GLX window creation failed. Retrying the hand viewer with Mesa software rendering.",
+          file=sys.stderr, flush=True)
+    # GLX may have cached its vendor. Start fresh with the same CLI arguments.
+    env = dict(os.environ, __GLX_VENDOR_LIBRARY_NAME="mesa", LIBGL_ALWAYS_SOFTWARE="1")
+    os.execve(sys.executable, [sys.executable, *sys.argv], env)
+
+
 def main() -> None:
   args = _parse_args()
+  if args.robot.startswith("hx5_d20_"):
+    _check_hand_viewer_glx()
   entity = Entity(ROBOT_BUILDERS[args.robot]())
   model = entity.spec.compile()
   data = mujoco.MjData(model)
