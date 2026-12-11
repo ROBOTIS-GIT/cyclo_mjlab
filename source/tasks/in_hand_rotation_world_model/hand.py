@@ -47,11 +47,6 @@ TIP_LINKS = tuple(f"finger_r_link{link_index(f, 4)}" for f in range(1, FINGERS +
 FINGER_COLLISION_GEOMS = (r"^finger_r_link\d+_hx5_d20_.*_collision$",)
 HAND_COLLISION_GEOMS = (rf"^{PALM}_collision_\d+$",) + FINGER_COLLISION_GEOMS
 
-# tennis ball
-BALL_RADIUS_M = 0.0335  # set for the tennis-ball spin task
-BALL_MASS_KG = 0.058  # set for the tennis-ball spin task
-
-
 def link_collision_prefix(k: int) -> str:
     """Return the name prefix of the collision geom of HX5 link k."""
     return f"finger_r_link{k}_hx5_d20_"
@@ -100,15 +95,19 @@ def hand_cfg(xml: Path) -> EntityCfg:
     )
 
 
-def ball_spec() -> mujoco.MjSpec:
-    """Return the tennis ball spec."""
-    spec = mujoco.MjSpec()
-    body = spec.worldbody.add_body(name="ball", pos=[0, 0, 0.4])
-    body.add_freejoint(name="ball_free")
-    body.add_geom(name="ball", type=mujoco.mjtGeom.mjGEOM_SPHERE, size=[BALL_RADIUS_M, 0, 0], mass=BALL_MASS_KG,
-                  rgba=[0.85, 0.95, 0.2, 1], friction=[1.0, 0.005, 0.0001])  # tennis-ball felt
+def ball_spec(xml: Path) -> mujoco.MjSpec:
+    """Return the ball spec: body "ball" with free joint "ball_free" and collision geom "ball"."""
+    spec = mujoco.MjSpec.from_file(str(xml))
+    spec.meshdir = str((xml.parent / spec.meshdir).resolve())
+    spec.texturedir = str((xml.parent / spec.texturedir).resolve())
     return spec
 
 
-def ball_cfg() -> EntityCfg:
-    return EntityCfg(spec_fn=ball_spec)
+def ball_cfg(xml: Path) -> EntityCfg:
+    return EntityCfg(spec_fn=lambda: ball_spec(xml))
+
+
+def ball_radius(model: mujoco.MjModel) -> float:
+    """Return the radius of the collision geom "ball" of a compiled model."""
+    geom = next(i for i in range(model.ngeom) if model.geom(i).name.split("/")[-1] == "ball")
+    return float(model.geom_size[geom, 0])

@@ -25,7 +25,7 @@ import mujoco
 import mujoco.rollout
 import numpy as np
 
-from .hand import BALL_MASS_KG, BALL_RADIUS_M, BASE_POS, JOINT_NAMES, LINK_NAMES, PALM, PALM_UP, TIP_LINKS, hand_spec
+from .hand import BASE_POS, JOINT_NAMES, LINK_NAMES, PALM, PALM_UP, TIP_LINKS, ball_radius, ball_spec, hand_spec
 
 HZ = 50.0
 MIN_LOOP_S = 8.0  # s, shortest repeating section of the clip; set for the tennis-ball spin clip
@@ -75,17 +75,15 @@ def link_positions(xml, q):
 class SettleScene:
     """Palm-up hand with its MJCF position actuators and a free tennis ball."""
 
-    def __init__(self, xml):
+    def __init__(self, xml, ball_xml):
         """Build the scene with the hand base at the task's fixed wrist pose."""
         spec = mujoco.MjSpec.from_file(str(xml))
         spec.meshdir = str((Path(xml).parent / spec.meshdir).resolve())
         for key in list(spec.keys):
             spec.delete(key)
         spec.body(PALM).pos, spec.body(PALM).quat = list(BASE_POS), list(PALM_UP)
-        ball = spec.worldbody.add_body(name="ball", pos=[0, 0, 1])
-        ball.add_freejoint(name="ball_free")
-        ball.add_geom(name="ball", type=mujoco.mjtGeom.mjGEOM_SPHERE, size=[BALL_RADIUS_M, 0, 0],
-                      mass=BALL_MASS_KG, friction=[1.0, 0.005, 0.0001])  # tennis-ball felt
+        spec.worldbody.add_frame().attach_body(ball_spec(Path(ball_xml)).body("ball"), "", "")
+        spec.body("ball").pos = [0, 0, 1]
         self.m = m = spec.compile()
         self.d = mujoco.MjData(m)
         self.qadr = [m.jnt_qposadr[m.joint(n).id] for n in JOINT_NAMES]
@@ -94,6 +92,7 @@ class SettleScene:
         self.ball_q = m.jnt_qposadr[m.joint("ball_free").id]
         self.ball_v = m.jnt_dofadr[m.joint("ball_free").id]
         self.ball_geom = m.geom("ball").id
+        self.radius = ball_radius(m)
         self.palm = m.body(PALM).id
         self.knuckles = [m.body(f"finger_r_link{k}").id for k in (5, 9, 13, 17)]
         self.tips = [m.body(n).id for n in TIP_LINKS]
@@ -128,7 +127,7 @@ class SettleScene:
         self.place(q, [0, 0, 1])
         tips = self.tip_points()
         xy = 0.5 * (tips[0, :2] + tips[1:, :2].mean(0))
-        z, z_low = tips[:, 2].max() + BALL_RADIUS_M + 0.01, self.palm_center()[2] + BALL_RADIUS_M
+        z, z_low = tips[:, 2].max() + self.radius + 0.01, self.palm_center()[2] + self.radius
         while z > z_low:
             self.place(q, [*xy, z - step])
             if any(self.ball_geom in (c.geom1, c.geom2) and c.dist < 0.001 for c in self.d.contact[:self.d.ncon]):
@@ -143,7 +142,7 @@ def start_states(scene, poses, frames, n, args, rng):
     nstate = mujoco.mj_stateSize(m, STATE)
     nstep = int(round(args.duration / m.opt.timestep))
     check = int(round(args.check_from / m.opt.timestep))
-    min_h = BALL_RADIUS_M + 0.015  # 1.5 cm clearance; set for the tennis-ball spin task
+    min_h = scene.radius + 0.015  # 1.5 cm clearance; set for the tennis-ball spin task
     datas = [mujoco.MjData(m) for _ in range(args.threads)]
     out = {k: [] for k in ("q_hand", "ball_pos", "ball_quat", "frame")}
     for c0 in range(0, n, args.chunk):
@@ -188,7 +187,7 @@ def tip_offsets(scene, states):
         touching = scene.ball_contacts()
         for i, b in enumerate(scene.tips):
             if b in touching:
-                dist[i].append(np.linalg.norm(d.xpos[b] - pos) - BALL_RADIUS_M)
+                dist[i].append(np.linalg.norm(d.xpos[b] - pos) - scene.radius)
     if not all(dist):
         raise SystemExit("a fingertip never touches the ball in the start states; its contact offset is unknown")
     return np.array([np.percentile(v, TIP_CONTACT_PERCENTILE) for v in dist])
@@ -329,7 +328,7 @@ def main(argv=None):
     links = link_positions(xml, q50)
     print(f"{len(q)} frames at {fps:g} Hz, loop {a}-{b} (error {err:.3f}) -> {len(q50)} frames at 50 Hz")
 
-    scene = SettleScene(xml)
+    scene = SettleScene(xml, TASKS[args.task].ball_xml)
     ref = start_states(scene, np.clip(q, scene.lo, scene.hi), np.arange(len(q)), args.n, args, rng)
     generic = start_states(scene, np.median(q, 0, keepdims=True), [-1], args.n_generic, args, rng)
     if not len(ref["frame"]):

@@ -28,7 +28,7 @@ from in_hand_rotation_mjlab.world_model.policy import mlp
 from in_hand_rotation_mjlab.world_model.record import state_slices
 from mjlab.utils.lab_api.math import quat_apply, quat_apply_inverse, quat_conjugate, quat_mul, quat_unique
 
-from .hand import BALL_MASS_KG, BALL_RADIUS_M, LINK_NAMES, PALM, Q_NOISE, QD_NOISE
+from .hand import LINK_NAMES, ball_radius, PALM, Q_NOISE, QD_NOISE
 from .mdp import rewards as R
 from .mdp.actions import filtered_offset
 
@@ -134,6 +134,8 @@ class TennisWorldModelTask:
     def __init__(self, env):
         self.env, self.dev = env, env.device
         self.robot, self.ball = env.scene["robot"], env.scene["ball"]
+        self.ball_r = ball_radius(env.sim.mj_model)
+        self.ball_m = float(env.sim.mj_model.body_mass[int(self.ball.indexing.body_ids[0])])
         self.action = env.action_manager.get_term("finger_offset")
         self.motion = env.command_manager.get_term("reference")
         self.S = state_slices(self.nj)
@@ -206,7 +208,7 @@ class TennisWorldModelTask:
         kp, vin = self.env.servo_scale[:, :1], self.env.servo_scale[:, 1:]
         body, geom = int(self.ball.indexing.body_ids[0]), int(self.ball.indexing.geom_ids[0])
         friction = per_env(model.geom_friction)[:, :, 0]
-        return torch.cat([kp, vin, per_env(model.body_mass)[:, body].reshape(n, 1) / BALL_MASS_KG,
+        return torch.cat([kp, vin, per_env(model.body_mass)[:, body].reshape(n, 1) / self.ball_m,
                           friction[:, geom].reshape(n, 1), friction[:, self.hand_geoms].mean(-1, keepdim=True)],
                          -1).float()
 
@@ -247,7 +249,7 @@ class TennisWorldModelTask:
         t["axis"] = R.axis_terms(w @ self.ex, w @ self.ey)
         warm = (age * self.dt > R.STEADY_WARM_S).float()
         t["steady"], ema = R.steady_terms(wz, mem[..., M["ema"]].squeeze(-1), warm, self.dt, self.spin_target)
-        tip_dist = (links[..., self.tip_links, :] - p.unsqueeze(-2)).norm(dim=-1) - BALL_RADIUS_M
+        tip_dist = (links[..., self.tip_links, :] - p.unsqueeze(-2)).norm(dim=-1) - self.ball_r
         t["contact"], contact = R.contact_terms(tip_dist, mem[..., M["contact"]], self.dt, self.tip_offset,
                                                     self.contact_target)
         t["link_track"] = R.link_terms(links, self.ref_links[frame])

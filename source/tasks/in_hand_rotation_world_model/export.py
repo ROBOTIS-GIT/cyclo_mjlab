@@ -26,7 +26,7 @@ from mjlab.envs import ManagerBasedRlEnv
 from . import REPO_ROOT
 from .config.task_spec import TaskSpec
 from .play import VideoWriter, make_play_cfg, set_kp
-from .hand import BALL_RADIUS_M, FIRMWARE_KP
+from .hand import FIRMWARE_KP, ball_radius
 from .mdp.events import load_start_states, write_start_state
 from .policy import NumpyPolicy, load_actor
 
@@ -194,6 +194,7 @@ def _video(dep, out, k, s0, kp, seconds):
 
     env = dep.make_env(1, seconds + 5)
     body = int(env.scene["ball"].indexing.body_ids[0])
+    radius = ball_radius(env.sim.mj_model)
 
     def dots(renderer, data):
         rot, pos = data.xmat[body].reshape(3, 3), data.xpos[body]
@@ -201,7 +202,7 @@ def _video(dep, out, k, s0, kp, seconds):
             if renderer.scene.ngeom >= renderer.scene.maxgeom:
                 break
             mujoco.mjv_initGeom(renderer.scene.geoms[renderer.scene.ngeom], mujoco.mjtGeom.mjGEOM_SPHERE,
-                                np.array([0.007, 0, 0]), pos + rot @ (np.array(direction, float) * BALL_RADIUS_M),
+                                np.array([0.007, 0, 0]), pos + rot @ (np.array(direction, float) * radius),
                                 np.eye(3).flatten(), np.array(rgba, np.float32))
             renderer.scene.ngeom += 1
 

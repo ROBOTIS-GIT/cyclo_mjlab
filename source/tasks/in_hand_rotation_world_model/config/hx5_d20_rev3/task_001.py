@@ -21,9 +21,11 @@ from source import SRC_PATH
 from ..task_spec import TaskSpec
 
 HAND_XML = SRC_PATH.parent / "third_party/robotis_hand/robotis_hand_description/mujoco/hx5_d20_rev3/hx5_d20_right.xml"
+BALL_XML = SRC_PATH / "assets/objects/tennis_ball/tennis_ball.xml"
 DATA = SRC_PATH / "assets/motions/HX5_D20_rev3/tennis_spin/tennis_spin.npz"
 
 TASK = TaskSpec(
     hand_xml=HAND_XML,
+    ball_xml=BALL_XML,
     data=DATA,
 )

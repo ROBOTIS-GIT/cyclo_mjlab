@@ -137,7 +137,7 @@ def make_env_cfg(spec: TaskSpec, play: bool = False) -> ManagerBasedRlEnvCfg:
                                           alpha=mdp.lowpass_alpha(mdp.CUTOFF_HZ, dt))
     return ManagerBasedRlEnvCfg(
         scene=SceneCfg(terrain=TerrainEntityCfg(terrain_type="plane"), num_envs=1, env_spacing=0.0,
-                       entities={"robot": hand_cfg(spec.hand_xml), "ball": ball_cfg()}, sensors=(self_touch,)),
+                       entities={"robot": hand_cfg(spec.hand_xml), "ball": ball_cfg(spec.ball_xml)}, sensors=(self_touch,)),
         sim=SimulationCfg(mujoco=MujocoCfg(timestep=PHYS_DT, integrator="implicitfast", cone="elliptic",
                                            impratio=10.0, iterations=10, ls_iterations=20), nconmax=64, njmax=512),
         decimation=decimation,

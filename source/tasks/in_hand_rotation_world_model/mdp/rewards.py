@@ -20,7 +20,7 @@ import torch
 from mjlab.managers import ManagerTermBase
 from mjlab.utils.lab_api.math import quat_apply_inverse
 
-from ..hand import BALL_RADIUS_M, FINGERS, JOINT_NAMES, LINK_NAMES, TIP_LINKS, link_collision_prefix, link_index
+from ..hand import FINGERS, ball_radius, JOINT_NAMES, LINK_NAMES, TIP_LINKS, link_collision_prefix, link_index
 from .reference import palm_frame
 
 BALL_SIGMA = 0.03  # m, ball distance from its target where the position reward falls to 1/e; set for the tennis-ball spin task
@@ -197,6 +197,7 @@ class ball_contact(ManagerTermBase):
         robot = env.scene["robot"]
         self.ids = torch.tensor([robot.body_names.index(n) for n in TIP_LINKS],
                                 device=env.device)
+        self.radius = ball_radius(env.sim.mj_model)
 
     def reset(self, env_ids=None):
         self.ema[env_ids if env_ids is not None else slice(None)] = self.target
@@ -204,7 +205,7 @@ class ball_contact(ManagerTermBase):
     def __call__(self, env, tip_offset, contact_target):
         tip = env.scene["robot"].data.body_link_pos_w[:, self.ids]
         ball = env.scene["ball"].data.root_link_pos_w
-        reward, self.ema = contact_terms((tip - ball[:, None]).norm(dim=-1) - BALL_RADIUS_M, self.ema, env.step_dt,
+        reward, self.ema = contact_terms((tip - ball[:, None]).norm(dim=-1) - self.radius, self.ema, env.step_dt,
                                          tip_offset, contact_target)
         return reward
 
