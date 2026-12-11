@@ -111,12 +111,13 @@ def test_k1_revisions_keep_default_ccd_capacity():
     from dataclasses import asdict
     from blinkmimic.env import make_sim
     from source.tasks.blinkmimic.config.k1_rev2.robot_spec import make_robot as make_rev2
+    from source.tasks.blinkmimic.config.k1_rev3.robot_spec import make_robot as make_rev3
 
-    rev1, rev2 = make_robot(), make_rev2()
-    assert rev1.nccdmax is None
-    assert rev2.nccdmax is None
-    assert rev1.nconmax == rev2.nconmax == 128
+    rev1, rev2, rev3 = make_robot(), make_rev2(), make_rev3()
+    assert rev1.nccdmax is rev2.nccdmax is rev3.nccdmax is None
+    assert rev1.nconmax == rev2.nconmax == rev3.nconmax == 128
     assert asdict(make_sim(rev2))["nccdmax"] is None
+    assert asdict(make_sim(rev3))["nccdmax"] is None
 
 
 def test_fk_and_twists_match_mujoco():

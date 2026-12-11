@@ -48,7 +48,8 @@ def test_play_viewer_selection_matches_upstream(monkeypatch, tmp_path, requested
 @pytest.mark.parametrize("revision, options", [
     ("K1_rev1", ["--robot", "k1_rev1"]),
     ("K1_rev2", ["--robot", "k1_rev2"]),
-    ("K1_rev2", []),
+    ("K1_rev3", ["--robot", "k1_rev3"]),
+    ("K1_rev3", []),
 ])
 def test_convert_dance_clip(revision, options, tmp_path):
     import numpy as np

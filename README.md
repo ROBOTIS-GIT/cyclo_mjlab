@@ -152,50 +152,50 @@ and `play.py`. Task IDs select the algorithm; optional
 #### Train
 
 ```bash
-python scripts/reinforcement_learning/train.py Cyclo-Velocity-Flat-K1-Rev1-v0 \
+python scripts/reinforcement_learning/train.py Cyclo-Velocity-Flat-K1-Rev3-v0 \
   --env.scene.num-envs 4096
 ```
 
 #### Play
 
 ```bash
-python scripts/reinforcement_learning/play.py Cyclo-Velocity-Flat-K1-Rev1-v0 \
-  --checkpoint-file logs/rsl_rl/k1_velocity/<run>/model_<iteration>.pt \
+python scripts/reinforcement_learning/play.py Cyclo-Velocity-Flat-K1-Rev3-v0 \
+  --checkpoint-file logs/rsl_rl/k1_rev3_velocity/<run>/model_<iteration>.pt \
   --num-envs 1
 ```
 
 ### Mimic
 
 These commands use BeyondMimic/PPO. Tasks are registered directly as
-`Cyclo-BeyondMimic-K1-Rev1-Dance1` and `Dance2`.
+`Cyclo-BeyondMimic-K1-Rev3-Dance1` and `Dance2`.
 
 #### Train Dance1
 
 ```bash
-python scripts/reinforcement_learning/train.py Cyclo-BeyondMimic-K1-Rev1-Dance1 \
+python scripts/reinforcement_learning/train.py Cyclo-BeyondMimic-K1-Rev3-Dance1 \
   --env.scene.num-envs 4096
 ```
 
 #### Train Dance2
 
 ```bash
-python scripts/reinforcement_learning/train.py Cyclo-BeyondMimic-K1-Rev1-Dance2 \
+python scripts/reinforcement_learning/train.py Cyclo-BeyondMimic-K1-Rev3-Dance2 \
   --env.scene.num-envs 4096
 ```
 
 #### Play Dance1
 
 ```bash
-python scripts/reinforcement_learning/play.py Cyclo-BeyondMimic-K1-Rev1-Dance1 \
-  --checkpoint-file logs/rsl_rl/k1_mimic/<run>/model_<iteration>.pt \
+python scripts/reinforcement_learning/play.py Cyclo-BeyondMimic-K1-Rev3-Dance1 \
+  --checkpoint-file logs/rsl_rl/cyclo_beyondmimic_k1_rev3_dance1/<run>/model_<iteration>.pt \
   --num-envs 1
 ```
 
 To display the reference trajectory next to the trained policy during playback:
 
 ```bash
-python scripts/reinforcement_learning/play.py Cyclo-BeyondMimic-K1-Rev1-Dance1 \
-  --checkpoint-file logs/rsl_rl/k1_mimic/<run>/model_<iteration>.pt \
+python scripts/reinforcement_learning/play.py Cyclo-BeyondMimic-K1-Rev3-Dance1 \
+  --checkpoint-file logs/rsl_rl/cyclo_beyondmimic_k1_rev3_dance1/<run>/model_<iteration>.pt \
   --num-envs 1 \
   --reference-ghost-offset 1.4,0,0
 ```
@@ -203,8 +203,8 @@ python scripts/reinforcement_learning/play.py Cyclo-BeyondMimic-K1-Rev1-Dance1 \
 #### Play Dance2
 
 ```bash
-python scripts/reinforcement_learning/play.py Cyclo-BeyondMimic-K1-Rev1-Dance2 \
-  --checkpoint-file logs/rsl_rl/k1_mimic/<run>/model_<iteration>.pt \
+python scripts/reinforcement_learning/play.py Cyclo-BeyondMimic-K1-Rev3-Dance2 \
+  --checkpoint-file logs/rsl_rl/cyclo_beyondmimic_k1_rev3_dance2/<run>/model_<iteration>.pt \
   --num-envs 1
 ```
 
@@ -221,17 +221,17 @@ the original file:
 ```bash
 WANDB_MODE=offline python \
   scripts/reinforcement_learning/train.py --algorithm supermimic \
-  Cyclo-SuperMimic-GenCoord-K1-Rev1-001 \
-  --motion-file source/assets/motions/K1_rev1/dance1/dance1.npz --num-envs 64
+  Cyclo-SuperMimic-GenCoord-K1-Rev3-001 \
+  --motion-file source/assets/motions/K1_rev3/dance1/dance1.npz --num-envs 64
 
 python scripts/reinforcement_learning/play.py \
-  --algorithm supermimic Cyclo-SuperMimic-GenCoord-K1-Rev1-001 \
-  --motion-file source/assets/motions/K1_rev1/dance1/dance1.npz \
-  --checkpoint-dir logs/supermimic/Cyclo-SuperMimic-GenCoord-K1-Rev1-001/<timestamp> --viewer viser
+  --algorithm supermimic Cyclo-SuperMimic-GenCoord-K1-Rev3-001 \
+  --motion-file source/assets/motions/K1_rev3/dance1/dance1.npz \
+  --checkpoint-dir logs/supermimic/Cyclo-SuperMimic-GenCoord-K1-Rev3-001/<timestamp> --viewer viser
 ```
 
 Replace `<timestamp>` with the training run directory. Select
-`Cyclo-SuperMimic-MaxCoord-K1-Rev1-001` for maximal-coordinate tracking. Local inference
+`Cyclo-SuperMimic-MaxCoord-K1-Rev3-001` for maximal-coordinate tracking. Local inference
 bundles use `--checkpoint-dir` without requiring W&B sync; they are not PPO
 checkpoint files.
 

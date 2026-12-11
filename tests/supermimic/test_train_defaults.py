@@ -14,7 +14,7 @@ from source.tasks.supermimic.train import training_defaults
 def test_training_cli_has_no_motion_registry_option(capsys):
     from source.tasks.supermimic.train import TrainConfig as LocalTrainConfig
 
-    default = training_defaults("Cyclo-SuperMimic-GenCoord-K1-Rev2-001")
+    default = training_defaults("Cyclo-SuperMimic-GenCoord-K1-Rev3-001")
     assert default.registry_name is None
     with pytest.raises(SystemExit) as result:
         tyro.cli(LocalTrainConfig, args=["--help"], default=default, config=mjlab.TYRO_FLAGS)

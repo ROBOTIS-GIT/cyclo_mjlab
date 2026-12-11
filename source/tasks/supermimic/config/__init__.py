@@ -18,8 +18,9 @@
 
 from .k1_rev1 import TASKS as REV1_TASKS
 from .k1_rev2 import TASKS as REV2_TASKS
+from .k1_rev3 import TASKS as REV3_TASKS
 
-TASKS = {**REV1_TASKS, **REV2_TASKS}
+TASKS = {**REV1_TASKS, **REV2_TASKS, **REV3_TASKS}
 
 
 def register_tasks():

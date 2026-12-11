@@ -347,7 +347,7 @@ def test_resume_uses_current_ccd_capacity(monkeypatch, saved_limit, current_limi
     monkeypatch.setattr(resume, "read_resume_checkpoint", lambda path: saved)
     args, extra = cli.parse_arguments(
         cli.create_parser(), "train",
-        ["Cyclo-BlinkMimic-K1-Rev2-001", *([] if current_limit is None else ["--nccdmax", str(current_limit)])],
+        ["Cyclo-BlinkMimic-K1-Rev3-001", *([] if current_limit is None else ["--nccdmax", str(current_limit)])],
     )
     recipe, _, extra = cli.resolve_training_resume(args, extra, "last.pt")
     flags = [*recipe, *extra]
@@ -368,7 +368,7 @@ def test_resume_value_cap_only_uses_current_command(monkeypatch, saved_cap, curr
     monkeypatch.setattr(resume, "read_resume_checkpoint", lambda path: dict(args=settings, iteration=10))
     args, extra = cli.parse_arguments(
         cli.create_parser(), "train",
-        ["Cyclo-BlinkMimic-K1-Rev2-001", *(["--critic_value_cap"] if current_cap else [])],
+        ["Cyclo-BlinkMimic-K1-Rev3-001", *(["--critic_value_cap"] if current_cap else [])],
     )
     recipe, _, extra = cli.resolve_training_resume(args, extra, "last.pt")
     assert [*recipe, *extra].count("--critic_value_cap") == int(current_cap)

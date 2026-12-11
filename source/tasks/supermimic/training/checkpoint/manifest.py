@@ -123,6 +123,7 @@ def observation_contract(cfg):
 
 def robot_contract(cfg, *, entity=None, model=None):
     from source.assets.robots.ai_sapiens.k1_rev2 import load_k1_rev2_spec
+    from source.assets.robots.ai_sapiens.k1_rev3 import load_k1_rev3_spec
 
     from mjlab.entity import Entity
     from mjlab.envs.mdp.actions import JointPositionActionCfg
@@ -152,9 +153,9 @@ def robot_contract(cfg, *, entity=None, model=None):
             " representation joints; reordering and subselection are"
             " unsupported"
         )
-    rev2 = cfg.scene.entities["robot"].spec_fn is load_k1_rev2_spec
+    revisions = {load_k1_rev2_spec: "K1-Rev2", load_k1_rev3_spec: "K1-Rev3"}
     return {
-        "name": "K1-Rev2" if rev2 else "K1-Rev1",
+        "name": revisions.get(cfg.scene.entities["robot"].spec_fn, "K1-Rev1"),
         "joint_order": names,
         "action_joint_order": action_names,
     }
