@@ -19,7 +19,7 @@
 import mujoco
 from mjlab.entity import EntityCfg
 
-from ._hx5_d20_rev2 import HX5_D20_REV2_MODEL_DIR, HandActuator, load_hand_spec, make_hand_cfg
+from ._hx5_d20 import HX5_D20_REV2_MODEL_DIR, HandActuator, load_hand_spec, make_hand_cfg
 
 HX5_D20_RIGHT_REV2_XML_PATH = HX5_D20_REV2_MODEL_DIR / "hx5_d20_right.xml"
 HX5_D20_RIGHT_REV2_JOINTS = tuple(f"finger_r_joint{i}" for i in range(1, 21))
@@ -29,7 +29,7 @@ def load_hx5_d20_right_rev2_spec() -> mujoco.MjSpec:
     return load_hand_spec(HX5_D20_RIGHT_REV2_XML_PATH)
 
 
-def get_hx5_d20_right_rev2_cfg(*, actuator: HandActuator = "xml") -> EntityCfg:
+def get_hx5_d20_right_rev2_cfg(*, actuator: HandActuator = "bam") -> EntityCfg:
     return make_hand_cfg(load_hx5_d20_right_rev2_spec, HX5_D20_RIGHT_REV2_JOINTS, actuator=actuator)
 
 

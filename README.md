@@ -22,7 +22,7 @@ The repository currently provides:
 - Automatic export of `exported/policy.onnx` and `exported/policy.pt` during Velocity or Mimic play
 - **SuperMimic**: differentiable world-model motion tracking with native MuJoCo/mjlab tasks
 - **BlinkMimic**: isolated released recipe with a K1 Rev.1 exact-state reference adapter
-- [HX5-D20 Rev.2 hands](#hx5-d20-rev2-hands) with selectable actuators and a two-hand viewer
+- [HX5-D20 Rev.2 and Rev.3 hands](#hx5-d20-rev2-and-rev3-hands) with selectable actuators and a two-hand viewer
 - [InHandRotationWorldModel](#inhandrotationworldmodel): HX5-D20 Rev.3 tennis-ball spin with a world-model policy
   on the XM335 BAM model
 
@@ -283,9 +283,11 @@ rollout). `export.py --out FILE.npz` writes the NumPy deployment file of the rea
 simulator. 1024 environments for 4000 iterations take about 45 minutes on an L4. Task design, options and file
 layout: [task README](source/tasks/in_hand_rotation_world_model/README.md).
 
-## HX5-D20 Rev.2 hands
+## HX5-D20 Rev.2 and Rev.3 hands
 
-Both hands support the same hardware-fitted XM335-T323-T BAM model across all
+Both revisions have left and right hand factories that load their XML and meshes
+from the `third_party/robotis_hand` submodule. All four assets support the same
+hardware-fitted XM335-T323-T BAM model across all
 20 joints per hand. Each hand uses its own joint axes and signed ranges, so
 corresponding left and right joints can flex in opposite angle directions.
 The hand assets and viewer can be used directly. A Rev.2 hand runs the
@@ -323,13 +325,13 @@ every joint in every environment has moved at least 2° toward its command.
 
 ### Select actuators in a task
 
-Both hand factories accept position targets in radians. Choose the actuator
+All four hand factories accept position targets in radians. Choose the actuator
 for each hand when building the scene.
 
 | Factory argument | Drive model |
 | --- | --- |
-| `actuator="xml"` (factory default) | Original XML position servos with the ±0.387 N·m joint torque limit. |
-| `actuator="bam"` (viewer default) | Identified XM335 M6 model at 12 V and firmware P=200, with the fitted voltage slew and zero added command delay. The in-memory model removes the additional XML joint clamp and uses the BAM motor limit of about ±1.51 N·m (±12 × kt / R). |
+| `actuator="bam"` (factory and viewer default) | Identified XM335 M6 model at 12 V and firmware P=200, with the fitted voltage slew and zero added command delay. The in-memory model removes the additional XML joint clamp and uses the BAM motor limit of about ±1.51 N·m (±12 × kt / R). |
+| `actuator="xml"` | Original XML position servos with the ±0.387 N·m joint torque limit. |
 
 For example, in an MJLab task configuration `cfg`, select BAM for the left
 hand and XML for the right. Register the startup event once if either hand
@@ -343,7 +345,7 @@ from source.assets.robots.robotis_hand import (
     get_hx5_d20_right_rev2_cfg,
 )
 
-left = get_hx5_d20_left_rev2_cfg(actuator="bam")
+left = get_hx5_d20_left_rev2_cfg()  # BAM is the default for Rev.2 and Rev.3.
 right = get_hx5_d20_right_rev2_cfg(actuator="xml")
 left.init_state.pos = (0.0, 0.20, 0.0)
 right.init_state.pos = (0.0, -0.20, 0.0)
@@ -405,7 +407,8 @@ It reports the pinned BAM CPU/GPU M6 quadratic-friction difference on a
 
 | Implementation | Source |
 | --- | --- |
-| Hand joint mappings and actuator selection | [Left hand](source/assets/robots/robotis_hand/hx5_d20_left_rev2.py) · [Right hand](source/assets/robots/robotis_hand/hx5_d20_right_rev2.py) |
+| Rev.2 hand joint mappings and actuator selection | [Left hand](source/assets/robots/robotis_hand/hx5_d20_left_rev2.py) · [Right hand](source/assets/robots/robotis_hand/hx5_d20_right_rev2.py) |
+| Rev.3 hand joint mappings and actuator selection | [Left hand](source/assets/robots/robotis_hand/hx5_d20_left_rev3.py) · [Right hand](source/assets/robots/robotis_hand/hx5_d20_right_rev3.py) |
 | BAM integration and per-environment voltage reset | [MJLab actuator](source/actuators/bam.py) |
 | Firmware gain, voltage slew and fitted M6 parameters | [XM335 controller](source/actuators/xm335_controller.py) · [Parameter file](source/actuators/params/xm335_m6_fitted_robotis.json) |
 

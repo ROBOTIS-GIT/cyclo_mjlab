@@ -24,8 +24,9 @@ from pathlib import Path
 import mujoco
 import mujoco.rollout
 import numpy as np
+from mjlab.entity import EntityCfg
 
-from .hand import BASE_POS, JOINT_NAMES, LINK_NAMES, PALM, PALM_UP, TIP_LINKS, ball_radius, ball_spec, hand_spec
+from .hand import BASE_POS, JOINT_NAMES, LINK_NAMES, PALM, PALM_UP, TIP_LINKS, ball_radius, ball_spec
 
 HZ = 50.0
 MIN_LOOP_S = 8.0  # s, shortest repeating section of the clip; set for the tennis-ball spin clip
@@ -57,9 +58,9 @@ def unroll(q, a, b, seconds, fps):
     return (1 - w) * qu[i] + w * qu[np.minimum(i + 1, len(qu) - 1)]
 
 
-def link_positions(xml, q):
+def link_positions(hand: EntityCfg, q):
     """Return the palm and finger link positions of each frame in the palm frame."""
-    m = hand_spec(xml).compile()
+    m = hand.spec_fn().compile()
     d = mujoco.MjData(m)
     qadr = [m.jnt_qposadr[m.joint(n).id] for n in JOINT_NAMES]
     bodies = [m.body(n).id for n in LINK_NAMES]
@@ -75,12 +76,9 @@ def link_positions(xml, q):
 class SettleScene:
     """Palm-up hand with its MJCF position actuators and a free tennis ball."""
 
-    def __init__(self, xml, ball_xml):
+    def __init__(self, hand: EntityCfg, ball_xml):
         """Build the scene with the hand base at the task's fixed wrist pose."""
-        spec = mujoco.MjSpec.from_file(str(xml))
-        spec.meshdir = str((Path(xml).parent / spec.meshdir).resolve())
-        for key in list(spec.keys):
-            spec.delete(key)
+        spec = hand.spec_fn()
         spec.body(PALM).pos, spec.body(PALM).quat = list(BASE_POS), list(PALM_UP)
         spec.worldbody.add_frame().attach_body(ball_spec(Path(ball_xml)).body("ball"), "", "")
         spec.body("ball").pos = [0, 0, 1]
@@ -315,7 +313,9 @@ def main(argv=None):
     parser.add_argument("--threads", type=int, default=max(1, (os.cpu_count() or 2) - 2))
     parser.add_argument("--seed", type=int, default=0)
     args = parser.parse_args(argv)
-    xml = TASKS[args.task].hand_xml
+    task = TASKS[args.task]
+    # Settling uses the original XML position servos, not the training BAM drive.
+    hand = task.hand_cfg(actuator="xml")
     rng = np.random.default_rng(args.seed)
     t0 = time.time()
 
@@ -325,10 +325,10 @@ def main(argv=None):
         q, fps = f["q"].astype(np.float64), float(args.fps or f["fps"])
     a, b, err = find_loop(q, fps)
     q50 = unroll(q, a, b, args.seconds, fps)
-    links = link_positions(xml, q50)
+    links = link_positions(hand, q50)
     print(f"{len(q)} frames at {fps:g} Hz, loop {a}-{b} (error {err:.3f}) -> {len(q50)} frames at 50 Hz")
 
-    scene = SettleScene(xml, TASKS[args.task].ball_xml)
+    scene = SettleScene(hand, task.ball_xml)
     ref = start_states(scene, np.clip(q, scene.lo, scene.hi), np.arange(len(q)), args.n, args, rng)
     generic = start_states(scene, np.median(q, 0, keepdims=True), [-1], args.n_generic, args, rng)
     if not len(ref["frame"]):

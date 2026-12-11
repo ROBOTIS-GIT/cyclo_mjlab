@@ -21,6 +21,8 @@
 #   python scripts/visualize_robot.py k1 --mode collision
 #   python scripts/visualize_robot.py hx5_d20_right --mode visual
 #   python scripts/visualize_robot.py hx5_d20_left --mode collision
+#   python scripts/visualize_robot.py hx5_d20_right_rev3 --mode visual
+#   python scripts/visualize_robot.py hx5_d20_left_rev3 --mode visual
 
 """Visualize robot meshes and collision geoms with a consistent color scheme."""
 
@@ -45,7 +47,9 @@ from mjlab.entity import Entity, EntityCfg
 from source.assets.robots.ai_sapiens.k1_rev1 import get_k1_rev1_cfg
 from source.assets.robots.robotis_hand import (
   get_hx5_d20_left_rev2_cfg,
+  get_hx5_d20_left_rev3_cfg,
   get_hx5_d20_right_rev2_cfg,
+  get_hx5_d20_right_rev3_cfg,
 )
 
 
@@ -54,6 +58,10 @@ ROBOT_BUILDERS: dict[str, Callable[[], EntityCfg]] = {
   "hx5_d20_rev2_right": get_hx5_d20_right_rev2_cfg,
   "hx5_d20_right": get_hx5_d20_right_rev2_cfg,
   "hx5_d20_left": get_hx5_d20_left_rev2_cfg,
+  "hx5_d20_right_rev2": get_hx5_d20_right_rev2_cfg,
+  "hx5_d20_left_rev2": get_hx5_d20_left_rev2_cfg,
+  "hx5_d20_right_rev3": get_hx5_d20_right_rev3_cfg,
+  "hx5_d20_left_rev3": get_hx5_d20_left_rev3_cfg,
 }
 
 
@@ -100,7 +108,7 @@ def _check_hand_viewer_glx() -> None:
 
 def main() -> None:
   args = _parse_args()
-  if args.robot in ("hx5_d20_rev2_right", "hx5_d20_right", "hx5_d20_left"):
+  if args.robot.startswith("hx5_d20_"):
     _check_hand_viewer_glx()
   entity = Entity(ROBOT_BUILDERS[args.robot]())
   model = entity.spec.compile()

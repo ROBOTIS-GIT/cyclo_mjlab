@@ -14,6 +14,13 @@ The joints are driven by the XM335 BAM actuator model (`source/actuators/bam.py`
 `model:=hx5_d20_rev3` launch (position mode, P 400). A Rev.2 hand runs the same policy when it is launched with the
 Rev.3 settings.
 
+The task constructs the hand through `get_hx5_d20_right_rev3_cfg()` in
+[`source/assets/robots/robotis_hand`](../../assets/robots/robotis_hand/hx5_d20_right_rev3.py).
+BAM is the asset default. The task adds its palm-up pose, 0.95 soft joint-limit
+factor and P=400 initialization while retaining the asset's fitted drive settings.
+Data preparation explicitly requests `actuator="xml"` from the same factory for
+the settling simulation. The XML path in `TaskSpec` is deployment metadata.
+
 ## Setup and usage
 
 Setup and the train / play / export commands are in the
@@ -149,9 +156,9 @@ weights, and replays the numpy computation against the simulator step by step.
 
 | File | Contents |
 |---|---|
-| `config/` | task IDs; `hx5_d20_rev3/task_001.py`: hand model and task data file |
+| `config/` | task IDs; `hx5_d20_rev3/task_001.py`: shared hand factory, model provenance and task data file |
 | `make_task_data.py` | task data file from a retargeted clip |
-| `hand.py` | HX5 model (BAM actuator starting at P 400), tennis ball |
+| `hand.py` | task overrides for the shared HX5 asset (palm up, BAM starting at P 400), tennis ball |
 | `env_cfg.py` | `make_env_cfg(TaskSpec)`: scene, observation, action, rewards, events and terminations |
 | `mdp/` | reference playback, offset action, rewards and terminations, start-state reset, palm tilt |
 | `world_model.py` | the task as the world-model learner sees it: state, memory, rewards, termination, policy input |

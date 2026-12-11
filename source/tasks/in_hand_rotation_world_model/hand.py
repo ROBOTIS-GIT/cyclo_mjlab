@@ -16,14 +16,15 @@
 
 """HX5-D20 right hand and tennis ball entities."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 from pathlib import Path
 
 import mujoco
 import numpy as np
-from mjlab.entity import EntityArticulationInfoCfg, EntityCfg
+from mjlab.entity import EntityCfg
 
 from source.actuators.bam import XM335BamActuator, XM335BamActuatorCfg
+from source.assets.robots.robotis_hand.hx5_d20_right_rev3 import HX5_D20_RIGHT_REV3_JOINTS
 
 BASE_POS = (0.0, 0.0, 0.25)
 PALM_UP = (float(np.sqrt(0.5)), 0.0, float(-np.sqrt(0.5)), 0.0)  # wxyz: -90 deg about y
@@ -41,7 +42,7 @@ def link_index(finger: int, link: int) -> int:
     return LINKS_PER_FINGER * (finger - 1) + link
 
 
-JOINT_NAMES = tuple(f"finger_r_joint{k}" for k in range(1, 21))
+JOINT_NAMES = HX5_D20_RIGHT_REV3_JOINTS
 LINK_NAMES = (PALM,) + tuple(f"finger_r_link{k}" for k in range(1, 21))
 TIP_LINKS = tuple(f"finger_r_link{link_index(f, 4)}" for f in range(1, FINGERS + 1))
 FINGER_COLLISION_GEOMS = (r"^finger_r_link\d+_hx5_d20_.*_collision$",)
@@ -50,19 +51,6 @@ HAND_COLLISION_GEOMS = (rf"^{PALM}_collision_\d+$",) + FINGER_COLLISION_GEOMS
 def link_collision_prefix(k: int) -> str:
     """Return the name prefix of the collision geom of HX5 link k."""
     return f"finger_r_link{k}_hx5_d20_"
-
-
-def hand_spec(xml: Path) -> mujoco.MjSpec:
-    """Return the HX5 hand spec without its MJCF actuators and keyframes."""
-    spec = mujoco.MjSpec.from_file(str(xml))
-    spec.meshdir = str((xml.parent / spec.meshdir).resolve())
-    for actuator in list(spec.actuators):
-        spec.delete(actuator)
-    for key in list(spec.keys):
-        spec.delete(key)
-    for name in JOINT_NAMES:
-        spec.joint(name).actfrclimited = mujoco.mjtLimited.mjLIMITED_FALSE
-    return spec
 
 
 class HX5BamActuator(XM335BamActuator):
@@ -82,17 +70,22 @@ class HX5BamActuatorCfg(XM335BamActuatorCfg):
         return HX5BamActuator(self, entity, target_ids, target_names)
 
 
-def hand_cfg(xml: Path) -> EntityCfg:
-    """Return the hand entity config driven by the XM335 BAM actuator model."""
-    if not xml.is_file():
-        raise FileNotFoundError(f"HX5 model missing: {xml}")
-    return EntityCfg(
-        init_state=EntityCfg.InitialStateCfg(pos=BASE_POS, rot=PALM_UP, joint_pos={".*": 0.0}, joint_vel={".*": 0.0}),
-        spec_fn=lambda: hand_spec(xml),
-        articulation=EntityArticulationInfoCfg(
-            actuators=(HX5BamActuatorCfg(target_names_expr=(r"finger_r_joint\d+",)),),
-            soft_joint_pos_limit_factor=0.95),
-    )
+def configure_hand(cfg: EntityCfg) -> EntityCfg:
+    """Apply the task's palm-up pose and P=400 default to a fresh BAM hand asset."""
+    if cfg.articulation is None or len(cfg.articulation.actuators) != 1:
+        raise ValueError("The rotation task requires one XM335 BAM actuator group.")
+    actuator_cfg, = cfg.articulation.actuators
+    if not isinstance(actuator_cfg, XM335BamActuatorCfg):
+        raise ValueError("The rotation task requires an XM335 BAM hand asset.")
+    cfg.init_state.pos = BASE_POS
+    cfg.init_state.rot = PALM_UP
+    # Keep the asset's fitted parameters, joint mapping and drive settings;
+    # only the task-specific actuator initialization changes the default gain.
+    cfg.articulation.actuators = (HX5BamActuatorCfg(**{
+        field.name: getattr(actuator_cfg, field.name) for field in fields(actuator_cfg) if field.init
+    }),)
+    cfg.articulation.soft_joint_pos_limit_factor = 0.95
+    return cfg
 
 
 def ball_spec(xml: Path) -> mujoco.MjSpec:

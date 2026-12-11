@@ -17,15 +17,19 @@
 """HX5-D20 Rev.3 tennis-ball spin following the ROBOTIS HX5Retargeter reference."""
 
 from source import SRC_PATH
+from source.assets.robots.robotis_hand.hx5_d20_right_rev3 import (
+    HX5_D20_RIGHT_REV3_XML_PATH,
+    get_hx5_d20_right_rev3_cfg,
+)
 
 from ..task_spec import TaskSpec
 
-HAND_XML = SRC_PATH.parent / "third_party/robotis_hand/robotis_hand_description/mujoco/hx5_d20_rev3/hx5_d20_right.xml"
 BALL_XML = SRC_PATH / "assets/objects/tennis_ball/tennis_ball.xml"
 DATA = SRC_PATH / "assets/motions/HX5_D20_rev3/tennis_spin/tennis_spin.npz"
 
 TASK = TaskSpec(
-    hand_xml=HAND_XML,
+    hand_cfg=get_hx5_d20_right_rev3_cfg,
+    hand_xml=HX5_D20_RIGHT_REV3_XML_PATH,
     ball_xml=BALL_XML,
     data=DATA,
 )

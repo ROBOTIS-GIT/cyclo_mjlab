@@ -14,7 +14,7 @@
 #
 # Author: Hyunwoo Nam
 
-"""Shared loading helpers for the HX5-D20 Rev.2 left and right assets."""
+"""Shared loading helpers for the HX5-D20 Rev.2 and Rev.3 hand assets."""
 
 from collections.abc import Callable
 from functools import partial
@@ -29,16 +29,18 @@ from source import SRC_PATH
 
 HandActuator = Literal["xml", "bam"]
 
-HX5_D20_REV2_MODEL_DIR = (
+_MODEL_DIR = (
     SRC_PATH.parent / "third_party" / "robotis_hand"
-    / "robotis_hand_description" / "mujoco" / "hx5_d20_rev2"
+    / "robotis_hand_description" / "mujoco"
 )
+HX5_D20_REV2_MODEL_DIR = _MODEL_DIR / "hx5_d20_rev2"
+HX5_D20_REV3_MODEL_DIR = _MODEL_DIR / "hx5_d20_rev3"
 
 
 def load_hand_spec(xml_path: Path) -> mujoco.MjSpec:
     if not xml_path.is_file():
         raise FileNotFoundError(
-            f"HX5-D20 Rev.2 model missing: {xml_path}. Run from the repository root: "
+            f"HX5-D20 model missing: {xml_path}. Run from the repository root: "
             "git submodule update --init --recursive third_party/robotis_hand"
         )
     spec = mujoco.MjSpec.from_file(str(xml_path))
@@ -64,9 +66,9 @@ def make_hand_cfg(
     spec_fn: Callable[[], mujoco.MjSpec],
     joint_names: tuple[str, ...],
     *,
-    actuator: HandActuator = "xml",
+    actuator: HandActuator = "bam",
 ) -> EntityCfg:
-    """Create a fixed-palm hand with XML position servos or the fitted XM335 model."""
+    """Create a fixed-palm hand with the fitted XM335 model, or opt into XML servos."""
     if actuator == "bam":
         from source.actuators.bam import XM335BamActuatorCfg
 

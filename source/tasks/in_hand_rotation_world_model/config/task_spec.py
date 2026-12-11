@@ -16,14 +16,21 @@
 
 """Task description shared by the robot configurations."""
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from mjlab.entity import EntityCfg
 
 
 @dataclass(frozen=True)
 class TaskSpec:
-    """Hand model, ball model and task data (reference motion, ball target and start states) of one task."""
+    """Hand asset factory, model provenance, ball model and task data of one task."""
 
+    hand_cfg: Callable[..., "EntityCfg"]
+    # Metadata for deployment exports; construction goes through hand_cfg.
     hand_xml: Path
     ball_xml: Path
     data: Path
