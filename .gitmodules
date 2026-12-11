@@ -12,6 +12,7 @@
 [submodule "third_party/robotis_hand"]
 	path = third_party/robotis_hand
 	url = https://github.com/ROBOTIS-GIT/robotis_hand.git
+	branch = main
 [submodule "third_party/in_hand_rotation_mjlab"]
 	path = third_party/in_hand_rotation_mjlab
 	url = https://github.com/Msornerrrr/in-hand-rotation-mjlab.git
