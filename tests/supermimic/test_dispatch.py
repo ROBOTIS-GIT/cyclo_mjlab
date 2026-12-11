@@ -142,4 +142,6 @@ def test_rev2_counterparts_use_rev2_geometry_and_matching_motion_libraries():
                              for path in cfg.motion_paths)
             assert blinkmimic_tasks[name].motion_paths == expected
             assert all(path.is_file() for path in expected)
-            assert blinkmimic_tasks[name].robot_factory().robot_cfg().spec_fn is load_k1_rev2_spec
+            # BlinkMimic wraps the revision spec to simplify collision hulls.
+            robot = blinkmimic_tasks[name].robot_factory()
+            assert robot.robot_cfg().spec_fn().modelname == "k1_rev2"
