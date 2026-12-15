@@ -250,7 +250,7 @@ The HX5-D20 Rev.3 right hand, palm up, spins a tennis ball while following a ret
 Preview the retargeted right-hand joint motion at the recorded rate in MuJoCo:
 
 ```bash
-python scripts/tools/motion/replay_npz.py -f source/assets/motions/HX5_D20_rev3/tennis_spin/tennis_spin.npz --loop
+python scripts/tools/motion/replay_hand_npz.py -f source/assets/motions/HX5_D20_rev3/tennis_spin/tennis_spin.npz --loop
 ```
 
 ```bash
@@ -365,6 +365,7 @@ and validate or replay the converted trajectory:
 ```bash
 python scripts/tools/motion/csv_to_npz.py --help
 python scripts/tools/motion/replay_npz.py --help
+python scripts/tools/motion/replay_hand_npz.py --help  # HX5-D20 Rev.3 right-hand reference
 ```
 
 ## License
