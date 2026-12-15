@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Validate and replay a MuJoCo-ordered K1 Rev.1 motion NPZ."""
+"""Validate and replay a K1 motion or an HX5-D20 Rev.3 right-hand reference in MuJoCo."""
 
 from __future__ import annotations
 
@@ -27,10 +27,12 @@ from pathlib import Path
 import mujoco
 import numpy as np
 
-from source.assets.robots.ai_sapiens.k1_rev2 import K1_REV2_XML_PATH
-
-
-DEFAULT_K1_XML = K1_REV2_XML_PATH
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
+DEFAULT_HX5_XML = (
+    PROJECT_ROOT / "third_party/robotis_hand/robotis_hand_description/mujoco"
+    / "hx5_d20_rev3/hx5_d20_right.xml"
+)
+HX5_KEYS = ("q", "dt", "links")
 
 REQUIRED_NPZ_KEYS = (
     "fps",
@@ -56,7 +58,7 @@ class ModelLayout:
 def load_model(model_path: str | Path) -> mujoco.MjModel:
     path = Path(model_path).expanduser().resolve()
     if not path.is_file():
-        raise FileNotFoundError(f"K1 MJCF was not found: {path}")
+        raise FileNotFoundError(f"MJCF was not found: {path}")
     return mujoco.MjModel.from_xml_path(str(path))
 
 
@@ -111,11 +113,13 @@ def load_npz(path: str | Path) -> dict[str, np.ndarray]:
     if not motion_path.is_file():
         raise FileNotFoundError(f"Motion NPZ was not found: {motion_path}")
     with np.load(motion_path, allow_pickle=False) as data:
-        missing = [key for key in REQUIRED_NPZ_KEYS if key not in data]
+        required = HX5_KEYS if "q" in data and "joint_pos" not in data else REQUIRED_NPZ_KEYS
+        missing = [key for key in required if key not in data]
         if missing:
             raise ValueError(f"Motion NPZ is missing required keys: {missing}")
-        output = {key: data[key].copy() for key in data.files}
-    if not all(np.all(np.isfinite(output[key])) for key in REQUIRED_NPZ_KEYS):
+        keys = required if required == HX5_KEYS else data.files
+        output = {key: data[key] for key in keys}
+    if not all(np.all(np.isfinite(output[key])) for key in required):
         raise ValueError("Motion NPZ contains NaN or infinite values.")
     return output
 
@@ -220,14 +224,14 @@ def validate_forward_kinematics(
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Validate and replay a K1 motion NPZ in MuJoCo."
+        description=__doc__
     )
     parser.add_argument("--input_file", "-f", type=Path, required=True)
     parser.add_argument(
-        "--model", type=Path, default=DEFAULT_K1_XML, help="K1 MJCF path."
+        "--model", type=Path, help="Override the MJCF selected from the motion format."
     )
     parser.add_argument(
-        "--fps", type=float, help="Replay FPS. Defaults to the NPZ fps field."
+        "--fps", type=float, help="Replay FPS. Defaults to the clip rate (K1 fps or HX5 1/dt)."
     )
     parser.add_argument(
         "--frame_range",
@@ -261,41 +265,28 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def main() -> None:
-    args = parse_args()
-    if args.speed <= 0.0:
-        raise ValueError("--speed must be positive.")
+def prepare_k1(motion_data, model_path, frame_slice, args):
+    if model_path is None:
+        sys.path.insert(0, str(PROJECT_ROOT))
+        from source.assets.robots.ai_sapiens.k1_rev2 import K1_REV2_XML_PATH
 
-    model = load_model(args.model)
+        model_path = K1_REV2_XML_PATH
+    model = load_model(model_path)
     layout = get_model_layout(model)
-    motion_data = load_npz(args.input_file)
     qpos = qpos_from_npz(model, layout, motion_data)
-    frames = qpos.shape[0]
-
-    start = 0
-    end = frames
-    if args.frame_range is not None:
-        start_arg, end_arg = args.frame_range
-        if start_arg < 1 or end_arg < start_arg or end_arg > frames:
-            raise ValueError(
-                f"Invalid frame range {args.frame_range}; motion has {frames} frames."
-            )
-        start = start_arg - 1
-        end = end_arg
-
     position_error, orientation_error = validate_forward_kinematics(
         model,
         layout,
         {
             **motion_data,
-            "body_pos_w": motion_data["body_pos_w"][start:end],
-            "body_quat_w": motion_data["body_quat_w"][start:end],
+            "body_pos_w": motion_data["body_pos_w"][frame_slice],
+            "body_quat_w": motion_data["body_quat_w"][frame_slice],
         },
-        qpos[start:end],
+        qpos[frame_slice],
     )
     print(
         "[INFO] NPZ validated: "
-        f"frames={frames}, joints={len(layout.joint_names)}, "
+        f"frames={len(qpos)}, joints={len(layout.joint_names)}, "
         f"bodies={len(layout.body_names)}"
     )
     print(
@@ -312,13 +303,76 @@ def main() -> None:
             "Orientation error exceeds tolerance "
             f"{args.orientation_tolerance:.3e} rad."
         )
+    return model, qpos, layout.root_body_id, float(np.asarray(motion_data["fps"]).reshape(-1)[0])
+
+
+def prepare_hx5(motion_data, model_path, frame_slice, args):
+    q, dt, links = motion_data["q"], motion_data["dt"], motion_data["links"]
+    if q.ndim != 2 or q.shape[1] != 20 or links.shape != (len(q), 21, 3):
+        raise ValueError("HX5 reference requires q (T, 20) and palm-frame links (T, 21, 3).")
+    if dt.size != 1 or dt.item() <= 0:
+        raise ValueError("HX5 dt must be a positive scalar in seconds.")
+
+    path = (model_path or DEFAULT_HX5_XML).expanduser().resolve()
+    if not path.is_file():
+        raise FileNotFoundError(f"HX5 MJCF was not found: {path}. Check the robotis_hand submodule.")
+    spec = mujoco.MjSpec.from_file(str(path))
+    palm_name = "hx5_d20_right_base"
+    # Same fixed, palm-up wrist orientation as the tennis-spin task.
+    palm_body = spec.body(palm_name)
+    if palm_body is None:
+        raise ValueError(f"HX5 model must contain the palm body {palm_name!r}.")
+    palm_body.quat = (np.sqrt(0.5), 0, -np.sqrt(0.5), 0)
+    model = spec.compile()
+    palm = model.body(palm_name).id
+    joints = [model.joint(f"finger_r_joint{i}").id for i in range(1, 21)]
+    bodies = [palm] + [model.body(f"finger_r_link{i}").id for i in range(1, 21)]
+    qpos = np.tile(model.qpos0, (len(q), 1))
+    qpos[:, model.jnt_qposadr[joints]] = q
+
+    data = mujoco.MjData(model)
+    max_error = 0.0
+    for pose, target in zip(qpos[frame_slice], links[frame_slice], strict=True):
+        data.qpos[:] = pose
+        mujoco.mj_kinematics(model, data)
+        actual = (data.xpos[bodies] - data.xpos[palm]) @ data.xmat[palm].reshape(3, 3)
+        max_error = max(max_error, np.linalg.norm(actual - target, axis=1).max())
+    if max_error > args.position_tolerance:
+        raise ValueError(f"HX5 palm-frame link error {max_error:.3e} m exceeds tolerance.")
+    print(f"[INFO] HX5 right hand: {len(q)} frames, 20 joints, max link error {max_error:.3e} m")
+    return model, qpos, palm, 1.0 / dt.item()
+
+
+def main() -> None:
+    args = parse_args()
+    if args.speed <= 0.0:
+        raise ValueError("--speed must be positive.")
+
+    motion_data = load_npz(args.input_file)
+    is_hand = "joint_pos" not in motion_data
+    frames = len(motion_data["q" if is_hand else "joint_pos"])
+    if frames == 0:
+        raise ValueError("Motion contains no frames.")
+
+    start = 0
+    end = frames
+    if args.frame_range is not None:
+        start_arg, end_arg = args.frame_range
+        if start_arg < 1 or end_arg < start_arg or end_arg > frames:
+            raise ValueError(
+                f"Invalid frame range {args.frame_range}; motion has {frames} frames."
+            )
+        start = start_arg - 1
+        end = end_arg
+
+    prepare = prepare_hx5 if is_hand else prepare_k1
+    model, qpos, root_body_id, fps = prepare(motion_data, args.model, slice(start, end), args)
     if args.validate_only:
         print("[INFO] NPZ validation complete.")
         return
 
-    import mujoco.viewer
+    from mujoco import viewer as mj_viewer
 
-    fps = float(np.asarray(motion_data["fps"]).reshape(-1)[0])
     if args.fps is not None:
         fps = args.fps
     if fps <= 0.0:
@@ -328,16 +382,16 @@ def main() -> None:
     frame = start
     rendered_frames = 0
     frame_period = 1.0 / (fps * args.speed)
-    with mujoco.viewer.launch_passive(model, data) as viewer:
-        viewer.cam.distance = 2.5
+    with mj_viewer.launch_passive(model, data) as viewer:
+        viewer.cam.distance = 0.38 if is_hand else 2.5
         viewer.cam.azimuth = 135.0
-        viewer.cam.elevation = -10.0
+        viewer.cam.elevation = -35.0 if is_hand else -10.0
         while viewer.is_running():
             frame_start = time.perf_counter()
             data.qpos[:] = qpos[frame]
             data.qvel[:] = 0.0
             mujoco.mj_forward(model, data)
-            viewer.cam.lookat[:] = data.xpos[layout.root_body_id]
+            viewer.cam.lookat[:] = data.xpos[root_body_id]
             viewer.sync()
 
             rendered_frames += 1
