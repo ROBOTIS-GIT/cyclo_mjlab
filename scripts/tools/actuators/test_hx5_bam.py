@@ -15,7 +15,7 @@ import torch
 from mjlab.scene import Scene, SceneCfg
 from mjlab.sim import MujocoCfg, Simulation, SimulationCfg
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 from scripts.visualize_robot import _check_hand_viewer_glx
 from source.assets.robots.robotis_hand import (
     HandActuator,

@@ -278,16 +278,16 @@ Inside the GPU container, run the following command to open one pair with BAM. M
 
 ```bash
 cd /workspace/cyclo_mjlab
-python scripts/tools/test_hx5_bam.py
+python scripts/tools/actuators/test_hx5_bam.py
 ```
 
 The palms face up above a blue-gray checkered floor. The wrist bases sit at world Z = 4 cm, with the visual floor at Z = −5.5 cm. The viewer moves one matching left/right joint pair at a time through 20 pairs. Each movement takes 1.2 simulated seconds. The overlay shows the active joint names and the target and measured angles in degrees for the first hand pair. Close the window to stop the repeating sweep.
 
 | To run | Command inside the container |
 | --- | --- |
-| One pair with the original XML position servos | `python scripts/tools/test_hx5_bam.py --actuator xml` |
-| 40 BAM pairs in one window (5 columns × 8 rows) | `python scripts/tools/test_hx5_bam.py --num-envs 40 --actuator bam` |
-| One full sweep across 40 pairs without opening a window | `python scripts/tools/test_hx5_bam.py --num-envs 40 --headless` |
+| One pair with the original XML position servos | `python scripts/tools/actuators/test_hx5_bam.py --actuator xml` |
+| 40 BAM pairs in one window (5 columns × 8 rows) | `python scripts/tools/actuators/test_hx5_bam.py --num-envs 40 --actuator bam` |
+| One full sweep across 40 pairs without opening a window | `python scripts/tools/actuators/test_hx5_bam.py --num-envs 40 --headless` |
 
 Each environment contains one independently simulated left/right pair, so 40 environments means 80 hands and 1,600 driven joints. The viewer applies the selected actuator to both hands. A headless run prints `PASS` and exits when every joint in every environment has moved at least 2° toward its command.
 
@@ -344,8 +344,8 @@ The effective P is `kp_fw × kp_scale`. With the default base of 200, scales of 
 Inside the GPU container, run the same six-second position command on CPU MuJoCo and batched MuJoCo Warp. This drives the first joint and holds the other 19 targets at zero. The CSV includes position, voltage, requested motor torque, and applied joint torque. For a single-joint bench comparison, pass `--rig-urdf` with the path to the XM335 loaded-arm URDF inside the container.
 
 ```bash
-python scripts/tools/validate_xm335.py --hand left --output logs/hx5_bam/left_hand.csv
-python scripts/tools/validate_xm335.py --hand right --output logs/hx5_bam/right_hand.csv
+python scripts/tools/actuators/validate_xm335.py --hand left --output logs/hx5_bam/left_hand.csv
+python scripts/tools/actuators/validate_xm335.py --hand right --output logs/hx5_bam/right_hand.csv
 ```
 
 The validation also checks independent voltage history and partial resets. It reports the pinned BAM CPU/GPU M6 quadratic-friction difference on a 75-point grid. The CSV compares simulators under a synthetic command.

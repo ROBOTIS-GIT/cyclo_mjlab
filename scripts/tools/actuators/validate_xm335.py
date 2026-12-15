@@ -16,7 +16,7 @@ from mjlab.entity import EntityArticulationInfoCfg, EntityCfg
 from mjlab.scene import Scene, SceneCfg
 from mjlab.sim import MujocoCfg, Simulation, SimulationCfg
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 from source.actuators.bam import XM335BamActuatorCfg
 from source.assets.robots.robotis_hand import (
     get_hx5_d20_rev2_left_bam_cfg,
