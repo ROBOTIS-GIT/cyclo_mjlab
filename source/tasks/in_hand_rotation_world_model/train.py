@@ -27,7 +27,8 @@ import torch
 from mjlab.utils.lab_api.math import quat_apply_inverse
 
 from .config.hand import FIRMWARE_KP, LINK_NAMES
-from .config.sim2real import export_run_policy, sim2real_config, write_sim2real
+from .config.sim2real import sim2real_config, write_sim2real
+from .export import export_run_policy
 from .config.task_spec import TaskSpec
 from .training.learner import Collector, Learner, make_env, write_log
 from .training.networks import Actor

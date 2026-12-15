@@ -16,7 +16,10 @@
 
 """Export a trained actor to a numpy deployment file for the real hand."""
 
+import json
 import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import numpy as np
 import torch
@@ -24,14 +27,87 @@ import torch
 from mjlab.envs import ManagerBasedRlEnv
 
 from . import REPO_ROOT
+from .config import TASKS
+from .config.sim2real import sim2real_config, write_sim2real
 from .config.task_spec import TaskSpec
 from .play import VideoWriter, make_play_cfg, set_kp
 from .config.ball import ball_radius
 from .config.hand import FIRMWARE_KP
 from .mdp.events import load_start_states
-from .training.policy import NumpyPolicy, load_actor
+from .training.networks import Actor
+from .training.policy import load_actor
 
 DEPLOY_FORMAT = "hx5_wm"  # read by deploy_dex.py
+
+
+@torch.inference_mode()
+def export_run_policy(spec: TaskSpec, checkpoint: Path, run_dir: Path, *, kp=FIRMWARE_KP):
+    """Export a deterministic, normalized actor. Validate both files before publishing."""
+    import onnx
+    from onnx.reference import ReferenceEvaluator
+
+    args = json.loads((run_dir / "args.json").read_text())
+    if TASKS.get(args.get("task")) != spec:
+        raise ValueError(f"Training task in {run_dir}/args.json does not match the requested task")
+    config = sim2real_config(spec, args, kp)
+    config["checkpoint"] = checkpoint.name
+    actor = load_actor(checkpoint)
+    if (actor.obs_dim != sum(config["observations"]["widths"].values())
+            or actor.act_dim != len(config["policy_joints"])):
+        raise ValueError("Actor dimensions do not match the HX5 observation and joint layout")
+
+    # Export only deterministic inference. The observation normalizer stays inside the graph.
+    policy = torch.nn.Sequential(actor.norm, actor.net, torch.nn.Tanh()).eval()
+    example = torch.zeros(1, actor.obs_dim)
+    with TemporaryDirectory(dir=run_dir) as tmp:
+        stage = Path(tmp)
+        pt, graph = stage / "policy.pt", stage / "policy.onnx"
+        torch.jit.trace(policy, example).save(str(pt))
+        torch.onnx.export(policy, (example,), str(graph), dynamo=False, opset_version=18,
+                          input_names=["observations"], output_names=["actions"],
+                          dynamic_axes={"observations": {0: "batch"}, "actions": {0: "batch"}})
+        model = onnx.load(graph)
+        onnx.checker.check_model(model, full_check=True)
+        engine, compiled = ReferenceEvaluator(model), torch.jit.load(str(pt))
+        generator = torch.Generator().manual_seed(7)
+        for batch in (1, 8):
+            obs = torch.randn(batch, actor.obs_dim, generator=generator)
+            expected = actor(obs)
+            torch.testing.assert_close(compiled(obs), expected, rtol=1e-5, atol=1e-5)
+            actual, = engine.run(["actions"], {"observations": obs.numpy()})
+            np.testing.assert_allclose(actual, expected.numpy(), atol=1e-5, rtol=1e-5)
+
+        write_sim2real(stage / "sim2real.yaml", config)
+        exported = run_dir / "exported"
+        exported.mkdir(exist_ok=True)
+        params = run_dir / "params"
+        params.mkdir(exist_ok=True)
+        for file in (pt, graph):
+            file.replace(exported / file.name)
+        (stage / "sim2real.yaml").replace(params / "sim2real.yaml")
+    print(f"[HX5] Saved {exported}/policy.pt, policy.onnx and {params}/sim2real.yaml", flush=True)
+
+
+class NumpyPolicy:
+    """Float64 numpy copy of the actor, as the deployment node runs it."""
+
+    def __init__(self, actor: Actor):
+        linear = [m for m in actor.net if isinstance(m, torch.nn.Linear)]
+        if any(not isinstance(m, (torch.nn.Linear, torch.nn.ELU)) for m in actor.net):
+            raise ValueError("only Linear + ELU actors can be exported")
+        to_np = lambda t: t.detach().cpu().numpy().astype(np.float64)  # noqa: E731
+        self.weights = [to_np(m.weight) for m in linear]
+        self.biases = [to_np(m.bias) for m in linear]
+        self.mean = to_np(actor.norm.mean)
+        self.std = np.sqrt(to_np(actor.norm.var) + actor.norm.eps)
+
+    def __call__(self, obs):
+        h = (obs - self.mean) / self.std
+        for i, (w, b) in enumerate(zip(self.weights, self.biases)):
+            h = h @ w.T + b
+            if i < len(self.weights) - 1:
+                h = np.where(h > 0, h, np.expm1(np.minimum(h, 0)))
+        return np.tanh(h)
 
 
 class Deployment:

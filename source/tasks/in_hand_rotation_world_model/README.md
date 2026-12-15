@@ -63,11 +63,11 @@ The world model recomputes the same terms on predicted states (`training/world_m
 
 | Path | Contents |
 |---|---|
-| `config/` | task IDs, task data file, hand and ball entities, env config, sim2real export |
+| `config/` | task IDs, task data file, hand and ball entities, env config, sim2real settings |
 | `mdp/` | reference playback, offset action, rewards, terminations, events |
 | `reference/` | task data builder |
 | `training/` | learner, world-model task interface, networks, replay, actor loading |
-| `train.py`, `play.py`, `export.py` | training, evaluation, NumPy deployment export |
+| `train.py`, `play.py`, `export.py` | training, evaluation, policy and NumPy deployment export |
 
 Files adapted from in-hand-rotation-mjlab keep its notice in the header; its license is `LICENSE.in_hand_rotation_mjlab` (see `THIRD_PARTY_LICENSES.md`).
 

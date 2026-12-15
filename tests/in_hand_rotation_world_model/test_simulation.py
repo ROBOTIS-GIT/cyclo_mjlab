@@ -87,7 +87,7 @@ def test_play_gain_override(play_env):
 
 def test_numpy_policy_matches_the_actor():
     from source.tasks.in_hand_rotation_world_model.training.networks import Actor
-    from source.tasks.in_hand_rotation_world_model.training.policy import NumpyPolicy
+    from source.tasks.in_hand_rotation_world_model.export import NumpyPolicy
 
     torch.manual_seed(0)
     actor = Actor(143, 20, hidden=(32, 32)).eval()
