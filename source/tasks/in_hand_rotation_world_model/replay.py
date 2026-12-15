@@ -54,7 +54,8 @@ class Replay:
         lo, hi = max(0, self.G - self.L), self.G - k
         assert hi > lo, "not enough data"
         out_g, out_e, n = [], [], 0
-        while n < B:
+        tries = 0
+        while n < B and tries < 50:
             g = torch.randint(lo, hi + 1, (2 * B,), device=self.device)
             e = torch.randint(0, self.N, (2 * B,), device=self.device)
             j = torch.arange(k, device=self.device)[:, None]
@@ -63,6 +64,9 @@ class Replay:
             out_g.append(g[ok])
             out_e.append(e[ok])
             n += int(ok.sum())
+            tries += 1
+        if n == 0:
+            raise RuntimeError(f"no {k}-step window inside one episode in the replay buffer; episodes end too early")
         return torch.cat(out_g)[:B], torch.cat(out_e)[:B]
 
     def window(self, g, e, k):
