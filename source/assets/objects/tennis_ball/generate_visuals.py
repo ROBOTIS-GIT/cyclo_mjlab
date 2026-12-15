@@ -23,7 +23,7 @@ import xml.etree.ElementTree as ET
 import numpy as np
 from PIL import Image
 
-OUT = Path(__file__).resolve().parents[2] / "source/assets/objects/tennis_ball"
+OUT = Path(__file__).resolve().parent
 FELT = np.array([214, 232, 64], float)
 SEAM = np.array([238, 238, 228], float)
 SEAM_B = 0.27
