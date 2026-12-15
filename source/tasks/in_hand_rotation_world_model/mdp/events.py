@@ -54,15 +54,19 @@ class reset_from_start_states(ManagerTermBase):
         self.frame = states["frame"].squeeze(-1)
         with np.load(cfg.params["path"]) as f:
             self.ratio = 1.0 / (env.step_dt * float(f["fps_in"]))  # start frames are retargeted-clip frames
+        self.preset = None  # (start state indices, clip steps) for the next reset instead of drawn ones
 
     def __call__(self, env, env_ids, path, command_name="reference", drop: float = 0.0):
         if env_ids is None:
             env_ids = torch.arange(env.num_envs, device=env.device)
         motion = env.command_manager.get_term(command_name)
-        drawn = motion.draw_start(env_ids)
-        k = torch.randint(len(self.q), (len(env_ids),), device=env.device)
-        frame = self.frame[k]
-        start = torch.where(frame >= 0, torch.round(frame * self.ratio).long(), drawn).clamp(max=motion.length - 2)
+        if self.preset is not None:
+            k, start = self.preset
+        else:
+            drawn = motion.draw_start(env_ids)
+            k = torch.randint(len(self.q), (len(env_ids),), device=env.device)
+            frame = self.frame[k]
+            start = torch.where(frame >= 0, torch.round(frame * self.ratio).long(), drawn).clamp(max=motion.length - 2)
         pos = self.ball_pos[k]
         if drop > 0:
             pos[:, 2] += drop * torch.rand(len(env_ids), device=env.device)

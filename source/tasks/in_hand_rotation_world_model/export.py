@@ -27,7 +27,7 @@ from . import REPO_ROOT
 from .config.task_spec import TaskSpec
 from .play import VideoWriter, make_play_cfg, set_kp
 from .hand import FIRMWARE_KP, ball_radius
-from .mdp.events import load_start_states, write_start_state
+from .mdp.events import load_start_states
 from .policy import NumpyPolicy, load_actor
 
 DEPLOY_FORMAT = "hx5_wm"  # read by deploy_dex.py
@@ -59,12 +59,9 @@ class Deployment:
         env.close()
 
         with np.load(spec.data) as f:
-            period = int(round(float(f["loop_s"]) / self.dt))
-        seam, period = min(
-            (np.abs(self.cmd[length - 1 - p:length - 1] - self.cmd[length - 1 - 2 * p:length - 1 - p]).max(), p)
-            for p in range(period - 3, period + 4))
-        self.loop_b = length - 2
-        self.loop_a = self.loop_b - period
+            self.loop_a, self.loop_b = int(f["loop_a"]), int(f["loop_b"])
+        period = self.loop_b - self.loop_a
+        seam = np.abs(self.cmd[self.loop_b] - self.cmd[self.loop_a]).max()
         print(f"clip {length} steps, repeating section {self.loop_a}-{self.loop_b} ({period * self.dt:.1f} s), "
               f"seam error {seam:.4f}")
 
@@ -86,17 +83,11 @@ class Deployment:
         return np.where(s >= self.loop_b, self.loop_a + (s - self.loop_a) % (self.loop_b - self.loop_a), s)
 
     def place(self, env, ks, starts, kp):
-        """Place the envs in start states at the given clip steps."""
+        """Reset the envs into start states at the given clip steps."""
+        reset = env.event_manager.get_term_cfg("reset").func
+        reset.preset = (torch.as_tensor(ks), torch.as_tensor(starts, dtype=torch.long))
         env.reset()
-        ks = torch.as_tensor(ks)
-        write_start_state(env, torch.arange(env.num_envs), self.start["q_hand"][ks].float(),
-                          self.start["ball_pos"][ks].float(), self.start["ball_quat"][ks].float(),
-                          torch.as_tensor(starts, dtype=torch.long))
-        action = env.action_manager.get_term("finger_offset")
-        action.offset[:] = 0
-        action.raw[:] = 0
-        env.sim.forward()
-        env.scene.update(0.0)
+        reset.preset = None
         set_kp(env, kp)
 
     def rollout(self, env, ks, starts, steps, kp, check=False, frame_cb=None):
