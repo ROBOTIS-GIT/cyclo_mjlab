@@ -21,7 +21,7 @@ import torch
 from mjlab.managers import ManagerTermBase, SceneEntityCfg
 from mjlab.managers.event_manager import requires_model_fields
 
-from ..hand import FIXED_WRIST_POSE_W, JOINT_NAMES
+from ..config.hand import FIXED_WRIST_POSE_W, JOINT_NAMES
 
 def load_start_states(path, device, dtype=torch.float32) -> dict[str, torch.Tensor]:
     """Load the start states (start_q_hand, start_ball_pos, start_ball_quat, start_frame) of a task data file."""

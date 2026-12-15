@@ -26,9 +26,10 @@ from mjlab.envs import ManagerBasedRlEnv
 from . import REPO_ROOT
 from .config.task_spec import TaskSpec
 from .play import VideoWriter, make_play_cfg, set_kp
-from .hand import FIRMWARE_KP, ball_radius
+from .config.ball import ball_radius
+from .config.hand import FIRMWARE_KP
 from .mdp.events import load_start_states
-from .policy import NumpyPolicy, load_actor
+from .training.policy import NumpyPolicy, load_actor
 
 DEPLOY_FORMAT = "hx5_wm"  # read by deploy_dex.py
 

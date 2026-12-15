@@ -20,7 +20,8 @@ import torch
 from mjlab.managers import ManagerTermBase
 from mjlab.utils.lab_api.math import quat_apply_inverse
 
-from ..hand import FINGERS, ball_radius, JOINT_NAMES, LINK_NAMES, TIP_LINKS, link_collision_prefix, link_index
+from ..config.ball import ball_radius
+from ..config.hand import FINGERS, JOINT_NAMES, LINK_NAMES, TIP_LINKS, link_collision_prefix, link_index
 from .reference import palm_frame
 
 BALL_SIGMA = 0.03  # m, ball distance from its target where the position reward falls to 1/e; set for the tennis-ball spin task

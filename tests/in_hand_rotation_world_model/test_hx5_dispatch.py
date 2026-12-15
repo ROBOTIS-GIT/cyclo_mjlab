@@ -48,6 +48,6 @@ def test_export_dispatch_knows_the_family():
 def test_task_listing_does_not_import_the_learner():
     code = (
         "import sys; from source.tasks.in_hand_rotation_world_model.config import TASKS; "
-        "assert TASKS; assert 'source.tasks.in_hand_rotation_world_model.networks' not in sys.modules"
+        "assert TASKS; assert 'source.tasks.in_hand_rotation_world_model.training.networks' not in sys.modules"
     )
     subprocess.run([sys.executable, "-c", code], check=True)

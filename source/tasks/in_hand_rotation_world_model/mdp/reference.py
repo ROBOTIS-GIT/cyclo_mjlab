@@ -23,7 +23,7 @@ import numpy as np
 import torch
 from mjlab.managers.command_manager import CommandTerm, CommandTermCfg
 
-from ..hand import PALM
+from ..config.hand import PALM
 
 def palm_frame(robot):
     """Return the palm position and orientation in the world."""

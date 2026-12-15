@@ -24,10 +24,10 @@ from mjlab.envs import ManagerBasedRlEnv, ManagerBasedRlEnvCfg
 from mjlab.sensor import ContactMatch, ContactSensorCfg
 
 from .config.task_spec import TaskSpec
-from .env_cfg import make_env_cfg
-from .hand import FINGERS, FIRMWARE_KP, link_collision_prefix, link_index
+from .config.env_cfg import make_env_cfg
+from .config.hand import FINGERS, FIRMWARE_KP, link_collision_prefix, link_index
 from .mdp.rewards import collision_ids, geom_index
-from .policy import load_actor
+from .training.policy import load_actor
 
 DEG = 180.0 / np.pi
 FAST_TAU = 0.15

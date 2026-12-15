@@ -39,8 +39,9 @@ from mjlab.viewer import ViewerConfig
 
 from source.actuators.bam import prepare_xm335_bam_fields
 
-from . import mdp
-from .config.task_spec import TaskSpec
+from .. import mdp
+from .task_spec import TaskSpec
+from .ball import ball_cfg
 from .hand import (
     FINGER_COLLISION_GEOMS,
     HAND_COLLISION_GEOMS,
@@ -48,7 +49,6 @@ from .hand import (
     PALM,
     Q_NOISE,
     QD_NOISE,
-    ball_cfg,
     configure_hand,
 )
 

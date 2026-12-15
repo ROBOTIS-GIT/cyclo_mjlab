@@ -30,8 +30,8 @@ def effective_kp(env):
 
 
 def test_sim2real_yaml_matches_hand_and_reference_action(play_env, tmp_path):
-    from source.tasks.in_hand_rotation_world_model.hand import FIRMWARE_KP
-    from source.tasks.in_hand_rotation_world_model.policy_bundle import sim2real_config, write_sim2real
+    from source.tasks.in_hand_rotation_world_model.config.hand import FIRMWARE_KP
+    from source.tasks.in_hand_rotation_world_model.config.sim2real import sim2real_config, write_sim2real
 
     path = tmp_path / "params/sim2real.yaml"
     write_sim2real(path, sim2real_config(TASKS[TASK], {"task": TASK}, kp=300.0))
@@ -70,14 +70,14 @@ def test_sim2real_yaml_matches_hand_and_reference_action(play_env, tmp_path):
 
 
 def test_actuator_starts_at_the_training_firmware_gain(play_env):
-    from source.tasks.in_hand_rotation_world_model.hand import FIRMWARE_KP
+    from source.tasks.in_hand_rotation_world_model.config.hand import FIRMWARE_KP
 
     play_env.reset()
     assert torch.equal(effective_kp(play_env), torch.full((2, 1), FIRMWARE_KP))
 
 
 def test_play_gain_override(play_env):
-    from source.tasks.in_hand_rotation_world_model.hand import FIRMWARE_KP
+    from source.tasks.in_hand_rotation_world_model.config.hand import FIRMWARE_KP
     from source.tasks.in_hand_rotation_world_model.play import set_kp
 
     set_kp(play_env, 300.0)
@@ -86,8 +86,8 @@ def test_play_gain_override(play_env):
 
 
 def test_numpy_policy_matches_the_actor():
-    from source.tasks.in_hand_rotation_world_model.networks import Actor
-    from source.tasks.in_hand_rotation_world_model.policy import NumpyPolicy
+    from source.tasks.in_hand_rotation_world_model.training.networks import Actor
+    from source.tasks.in_hand_rotation_world_model.training.policy import NumpyPolicy
 
     torch.manual_seed(0)
     actor = Actor(143, 20, hidden=(32, 32)).eval()
@@ -98,7 +98,7 @@ def test_numpy_policy_matches_the_actor():
 
 
 def test_export_writes_the_deployment_contract(tmp_path):
-    from source.tasks.in_hand_rotation_world_model.networks import Actor
+    from source.tasks.in_hand_rotation_world_model.training.networks import Actor
     from source.tasks.in_hand_rotation_world_model.export import DEPLOY_FORMAT, export
 
     torch.manual_seed(0)

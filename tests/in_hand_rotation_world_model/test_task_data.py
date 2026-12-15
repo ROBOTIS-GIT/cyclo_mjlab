@@ -60,7 +60,7 @@ def test_task_data_has_no_local_paths(spec):
 def test_missing_data_is_reported(tmp_path):
     from dataclasses import replace
 
-    from source.tasks.in_hand_rotation_world_model.env_cfg import make_env_cfg
+    from source.tasks.in_hand_rotation_world_model.config.env_cfg import make_env_cfg
 
     spec = replace(SPECS[0], data=tmp_path / "missing.npz")
     with pytest.raises(FileNotFoundError, match="task data missing"):
@@ -68,7 +68,7 @@ def test_missing_data_is_reported(tmp_path):
 
 
 def test_policy_step_is_the_task_data_step():
-    from source.tasks.in_hand_rotation_world_model.env_cfg import PHYS_DT, make_env_cfg
+    from source.tasks.in_hand_rotation_world_model.config.env_cfg import PHYS_DT, make_env_cfg
 
     cfg = make_env_cfg(SPECS[0])
     with np.load(SPECS[0].data) as f:
@@ -81,7 +81,7 @@ def test_policy_step_is_the_task_data_step():
 
 
 def test_spin_target_is_the_net_top_view_spin(tmp_path):
-    from source.tasks.in_hand_rotation_world_model.make_task_data import spin_target
+    from source.tasks.in_hand_rotation_world_model.reference.make_task_data import spin_target
 
     clockwise = np.tile([0.9, 0.0, 1.2], (10, 1))  # camera z points down: positive z is clockwise from above
     np.savez(tmp_path / "spin.npz", omega=np.r_[clockwise, -clockwise, clockwise])

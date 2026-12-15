@@ -149,10 +149,10 @@ The HX5-D20 XM335 simulation uses the Apache-2.0 licensed [Rhoban BAM runtime at
 
 `source/tasks/in_hand_rotation_world_model` (HX5 tennis-ball spin with a world-model policy) includes code adapted from an Apache-2.0 project, [Msornerrrr/in-hand-rotation-mjlab](https://github.com/Msornerrrr/in-hand-rotation-mjlab) at `0ab03eb`. Its Apache License 2.0 is retained at [LICENSE.in_hand_rotation_mjlab](source/tasks/in_hand_rotation_world_model/LICENSE.in_hand_rotation_mjlab); the project has no NOTICE file and its source files carry no copyright headers.
 
-- `networks.py`: the world model, state error, actor, critic, MLP and quaternion helpers of its `world_model/model.py` and `world_model/policy.py`, and `state_slices` of `world_model/record.py`.
-- `replay.py`: its `world_model/replay.py`.
-- `train.py`: derived from its `scripts/wm/train_yaw.py` (world-model fit, imagined-return actor update, TD(lambda) critic).
-- `world_model.py`: follows the task interface of its `world_model/gear_yaw.py`.
+- `training/networks.py`: the world model, state error, actor, critic, MLP and quaternion helpers of its `world_model/model.py` and `world_model/policy.py`, and `state_slices` of `world_model/record.py`.
+- `training/replay.py`: its `world_model/replay.py`.
+- `train.py` and `training/learner.py`: derived from its `scripts/wm/train_yaw.py` (world-model fit, imagined-return actor update, TD(lambda) critic).
+- `training/world_model.py`: follows the task interface of its `world_model/gear_yaw.py`.
 
 Only the parts the task uses are copied. Each adapted file names its source and the retained license in its license header. The other source files of the task are ROBOTIS code.
 

@@ -16,8 +16,8 @@
 
 """HX5-D20 Rev.3 InHandRotationWorldModel task registration."""
 
-from . import task_001
+from . import tennis_spin_task_cfg
 
 TASKS = {
-    "Cyclo-InHandRotationWorldModel-TennisSpin-HX5-Rev3-001": task_001.TASK,
+    "Cyclo-InHandRotationWorldModel-TennisSpin-HX5-Rev3-001": tennis_spin_task_cfg.TASK,
 }

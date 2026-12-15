@@ -14,12 +14,10 @@
 #
 # Author: Dayeon Woo
 
-"""HX5-D20 right hand and tennis ball entities."""
+"""HX5-D20 right hand entity of the task."""
 
 from dataclasses import dataclass, fields
-from pathlib import Path
 
-import mujoco
 import numpy as np
 from mjlab.entity import EntityCfg
 
@@ -86,21 +84,3 @@ def configure_hand(cfg: EntityCfg) -> EntityCfg:
     }),)
     cfg.articulation.soft_joint_pos_limit_factor = 0.95
     return cfg
-
-
-def ball_spec(xml: Path) -> mujoco.MjSpec:
-    """Return the ball spec: body "ball" with free joint "ball_free" and collision geom "ball"."""
-    spec = mujoco.MjSpec.from_file(str(xml))
-    spec.meshdir = str((xml.parent / spec.meshdir).resolve())
-    spec.texturedir = str((xml.parent / spec.texturedir).resolve())
-    return spec
-
-
-def ball_cfg(xml: Path) -> EntityCfg:
-    return EntityCfg(spec_fn=lambda: ball_spec(xml))
-
-
-def ball_radius(model: mujoco.MjModel) -> float:
-    """Return the radius of the collision geom "ball" of a compiled model."""
-    geom = next(i for i in range(model.ngeom) if model.geom(i).name.split("/")[-1] == "ball")
-    return float(model.geom_size[geom, 0])

@@ -26,8 +26,9 @@ import mujoco.rollout
 import numpy as np
 from mjlab.entity import EntityCfg
 
-from .hand import BASE_POS, JOINT_NAMES, LINK_NAMES, PALM, PALM_UP, TIP_LINKS, ball_radius, ball_spec
-from .mdp.rewards import MIN_SPIN
+from ..config.ball import ball_radius, ball_spec
+from ..config.hand import BASE_POS, JOINT_NAMES, LINK_NAMES, PALM, PALM_UP, TIP_LINKS
+from ..mdp.rewards import MIN_SPIN
 
 HZ = 50.0
 MIN_LOOP_S = 8.0  # s, shortest repeating section of the clip; set for the tennis-ball spin clip
@@ -291,7 +292,7 @@ def palm_frame_target(ball_pos):
 
 def main(argv=None):
     """Write the task data file of a retargeted clip."""
-    from .config import TASKS
+    from ..config import TASKS
 
     parser = argparse.ArgumentParser(prog="make_task_data.py", description=__doc__)
     parser.add_argument("qref", help="npz with q (T, 20): finger_r_joint1..20 in rad, and its frame rate fps")

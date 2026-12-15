@@ -22,7 +22,7 @@ from pathlib import Path
 
 from . import LOG_ROOT
 from .config import TASKS
-from .hand import FIRMWARE_KP
+from .config.hand import FIRMWARE_KP
 
 
 def main(action, argv):
@@ -77,7 +77,7 @@ def main(action, argv):
                 parser.error("--run-dir is only used for PT/ONNX export")
             return export(TASKS[args.task], args.checkpoint, args.out, args.candidates, args.kp,
                           video_s=args.video_s, start=args.start)
-        from .policy_bundle import export_run_policy
+        from .config.sim2real import export_run_policy
 
         checkpoint = Path(args.checkpoint).expanduser().resolve()
         run_dir = args.run_dir or checkpoint.parent.parent

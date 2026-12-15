@@ -22,9 +22,10 @@ import mujoco
 import torch
 from mjlab.utils.lab_api.math import quat_apply, quat_apply_inverse, quat_conjugate, quat_mul, quat_unique
 
-from .hand import LINK_NAMES, ball_radius, PALM, Q_NOISE, QD_NOISE
-from .mdp import rewards as R
-from .mdp.actions import filtered_offset
+from ..config.ball import ball_radius
+from ..config.hand import LINK_NAMES, PALM, Q_NOISE, QD_NOISE
+from ..mdp import rewards as R
+from ..mdp.actions import filtered_offset
 from .networks import mlp, quat_to_rot6d, state_slices
 
 MEMORY = (("r", 20), ("r1", 20), ("a1", 20), ("a2", 20), ("ema", 1), ("contact", 5), ("age", 1), ("time", 1),

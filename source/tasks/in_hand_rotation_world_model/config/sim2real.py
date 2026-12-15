@@ -13,12 +13,12 @@ import yaml
 from mjlab.entity import Entity
 from mjlab.utils.string import resolve_expr
 
-from . import REPO_ROOT
-from .config import TASKS
-from .config.task_spec import TaskSpec
+from .. import REPO_ROOT
+from . import TASKS
+from .task_spec import TaskSpec
 from .env_cfg import make_env_cfg
 from .hand import FIRMWARE_KP, LINK_NAMES
-from .policy import load_actor
+from ..training.policy import load_actor
 
 
 def sim2real_config(spec: TaskSpec, training_args: dict, kp: float) -> dict:
