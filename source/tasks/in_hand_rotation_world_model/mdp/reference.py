@@ -131,11 +131,15 @@ class MotionPlayback(CommandTerm):
     def _resample_command(self, env_ids):
         pass
 
+    def compute(self, dt, env_ids=None):
+        self.advance = (torch.as_tensor(dt, device=self.device) > 0).long()  # reset passes dt 0: keep the start frame
+        super().compute(dt, env_ids)
+
     def _update_command(self, env_ids=None):
         if env_ids is None:
-            self.t += 1
+            self.t += self.advance
         else:
-            self.t[env_ids] += 1
+            self.t[env_ids] += self.advance
 
     def _update_metrics(self):
         pass
