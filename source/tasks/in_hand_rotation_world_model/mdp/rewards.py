@@ -25,6 +25,7 @@ from .reference import palm_frame
 
 BALL_SIGMA = 0.03  # m, ball distance from its target where the position reward falls to 1/e; set for the tennis-ball spin task
 OVERSPEED = 1.2  # spin faster than this multiple of the target is penalized; set for the tennis-ball spin task
+MIN_SPIN = 0.2
 LOST_DIST = 0.06  # m, ball this far from its target ends the episode; set for the tennis-ball spin task
 STEADY_TAU = 0.15  # s, averaging time of the spin speed for the steady-spin penalty; set for the tennis-ball spin task
 STEADY_WARM_S = 0.5  # s, no steady-spin penalty while the spin starts up; set for the tennis-ball spin task

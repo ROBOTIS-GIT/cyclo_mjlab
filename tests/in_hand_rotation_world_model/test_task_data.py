@@ -82,9 +82,12 @@ def test_policy_step_is_the_task_data_step():
 def test_spin_target_is_the_net_top_view_spin(tmp_path):
     from source.tasks.in_hand_rotation_world_model.make_task_data import spin_target
 
-    clockwise = np.tile([0.3, 0.0, 0.4], (10, 1))  # camera z points down: positive z is clockwise from above
+    clockwise = np.tile([0.9, 0.0, 1.2], (10, 1))  # camera z points down: positive z is clockwise from above
     np.savez(tmp_path / "spin.npz", omega=np.r_[clockwise, -clockwise, clockwise])
-    assert spin_target(tmp_path / "spin.npz") == pytest.approx(-0.5 / 3)
+    assert spin_target(tmp_path / "spin.npz") == pytest.approx(-0.5)
+    np.savez(tmp_path / "cancel.npz", omega=np.r_[clockwise, -clockwise])
+    with pytest.raises(SystemExit):
+        spin_target(tmp_path / "cancel.npz")
     np.savez(tmp_path / "side.npz", omega=np.tile([0.5, 0.0, 0.1], (10, 1)))
     with pytest.raises(SystemExit):
         spin_target(tmp_path / "side.npz")

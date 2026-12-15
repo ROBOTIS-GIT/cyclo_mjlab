@@ -119,6 +119,8 @@ def make_env_cfg(spec: TaskSpec, play: bool = False) -> ManagerBasedRlEnvCfg:
         dt, tip_offset = float(data["dt"]), tuple(float(v) for v in data["tip_offset"])
         spin = float(data["spin_target"])
         contact_target = tuple(float(v) for v in data["contact_target"])
+    if not abs(spin) >= mdp.rewards.MIN_SPIN:
+        raise ValueError(f"task data spin_target {spin} rad/s is below {mdp.rewards.MIN_SPIN} rad/s in size")
     decimation = round(dt / PHYS_DT)
     if not math.isclose(decimation * PHYS_DT, dt):
         raise ValueError(f"task data dt {dt} s is not a multiple of the physics step {PHYS_DT} s")

@@ -27,6 +27,7 @@ import numpy as np
 from mjlab.entity import EntityCfg
 
 from .hand import BASE_POS, JOINT_NAMES, LINK_NAMES, PALM, PALM_UP, TIP_LINKS, ball_radius, ball_spec
+from .mdp.rewards import MIN_SPIN
 
 HZ = 50.0
 MIN_LOOP_S = 8.0  # s, shortest repeating section of the clip; set for the tennis-ball spin clip
@@ -256,7 +257,12 @@ def spin_target(path):
     net spin, back-and-forth rolling cancels); its sign is negative for clockwise seen from above, the spin direction
     of the reward.
     """
-    mean = (np.load(path)["omega"] if Path(path).suffix == ".npz" else video_spin(path)).mean(0)
+    omega = np.load(path)["omega"] if Path(path).suffix == ".npz" else video_spin(path)
+    if len(omega) == 0:
+        raise SystemExit(f"{path}: no ball spin could be measured")
+    mean = omega.mean(0)
+    if not np.linalg.norm(mean) >= MIN_SPIN:
+        raise SystemExit(f"{path}: the measured net ball spin {np.linalg.norm(mean):.3f} rad/s is below {MIN_SPIN} rad/s")
     if abs(mean[2]) < 0.5 * np.linalg.norm(mean):
         raise SystemExit(f"{path}: the mean spin axis is far from the camera axis; use a top-view video")
     return float(-np.sign(mean[2]) * np.linalg.norm(mean))
