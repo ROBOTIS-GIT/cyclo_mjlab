@@ -32,7 +32,8 @@ def test_reference_motion_has_the_loaded_arrays(spec):
         assert f["q"].shape == (n, 20)
         assert f["ball"].shape == (n, 7)
         assert f["links"].shape == (n, 21, 3)
-        assert float(f["dt"]) > 0 and float(f["loop_s"]) > 0
+        assert float(f["dt"]) > 0 and 0 <= int(f["loop_a"]) < int(f["loop_b"]) < n
+        assert np.array_equal(f["q"][int(f["loop_a"])], f["q"][int(f["loop_b"])])  # the clip repeats exactly
         assert f["tip_offset"].shape == (5,) and (f["tip_offset"] > 0).all()
         assert f["spin_target"].shape == () and float(f["spin_target"]) != 0
         assert float(f["fps_in"]) > 0

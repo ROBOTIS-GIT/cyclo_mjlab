@@ -49,14 +49,14 @@ def find_loop(q, fps):
 
 
 def unroll(q, a, b, seconds, fps):
-    """Return the clip repeated over [a, b) after the demo, resampled from fps to HZ."""
-    n_in = int(np.ceil(seconds * fps)) + 2
-    src = np.concatenate([np.arange(b), a + np.arange(max(0, n_in - b)) % (b - a)])[:n_in]
-    qu = q[src]
-    x = np.arange(int(seconds * HZ)) * fps / HZ
+    """Return the clip at HZ repeating [a, b) in a whole number of steps, that number and the first repeated step."""
+    na, period = round(a * HZ / fps), max(1, round((b - a) * HZ / fps))
+    n = np.arange(int(seconds * HZ))
+    x = np.where(n < na, n * fps / HZ, a + (n - na) % period * (b - a) / period)
     i = np.floor(x).astype(int)
     w = (x - i)[:, None]
-    return (1 - w) * qu[i] + w * qu[np.minimum(i + 1, len(qu) - 1)]
+    nxt = np.where(i + 1 >= b, a, np.minimum(i + 1, len(q) - 1))  # the last loop frame blends into the first
+    return (1 - w) * q[i] + w * q[nxt], period, na
 
 
 def link_positions(hand: EntityCfg, q):
@@ -330,7 +330,9 @@ def main(argv=None):
             raise SystemExit(f"{args.qref} has no fps; pass --fps")
         q, fps = f["q"].astype(np.float64), float(args.fps or f["fps"])
     a, b, err = find_loop(q, fps)
-    q50 = unroll(q, a, b, args.seconds, fps)
+    q50, period, first = unroll(q, a, b, args.seconds, fps)
+    if len(q50) - 2 - period < first:
+        raise SystemExit(f"--seconds {args.seconds} is too short to hold one repetition of the loop")
     links = link_positions(hand, q50)
     print(f"{len(q)} frames at {fps:g} Hz, loop {a}-{b} (error {err:.3f}) -> {len(q50)} frames at 50 Hz")
 
@@ -344,7 +346,8 @@ def main(argv=None):
 
     np.savez_compressed(
         args.out, q=q50.astype(np.float32), ball=np.tile(ball, (len(q50), 1)).astype(np.float32),
-        links=links.astype(np.float32), dt=np.float64(1.0 / HZ), loop_s=np.float64((b - a) / fps), fps_in=np.float64(fps),
+        links=links.astype(np.float32), dt=np.float64(1.0 / HZ), loop_a=np.int64(len(q50) - 2 - period),
+        loop_b=np.int64(len(q50) - 2), fps_in=np.float64(fps),
         tip_offset=tip_offsets(scene, starts), contact_target=np.float64(args.contact_target), spin_target=np.float64(spin_target(args.spin)), **{f"start_{k}": v for k, v in starts.items()})
     print(f"fingertip contact shares of the start states {np.round(contact_shares(scene, starts), 2)} "
           f"(check only; contact target {args.contact_target})")

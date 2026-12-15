@@ -32,7 +32,8 @@ The task data is one file in the repository, `source/assets/motions/HX5_D20_rev3
 q (T, 20)                joint angles finger_r_joint1..20 of the reference, one frame per control step (dt 0.02)
 links (T, 21, 3)         palm and finger_r_link1..20 positions in the palm frame
 ball (T, 7)              ball target, position + wxyz in the palm frame (constant: the glove records no ball)
-dt, loop_s               frame time, which is also the policy step; length of the repeating section (export)
+dt                       frame time, which is also the policy step
+loop_a, loop_b           control steps of one exact repetition of the looped section; the export wraps from loop_b to loop_a
 fps_in                   frame rate of the retargeted clip (the qref npz's fps); start_frame counts its frames
 tip_offset (5,)          per fingertip, tip link origin to ball surface distance within which 80% of its ball
                          contacts in the start states lie; the contact reward counts a fingertip as touching below it
