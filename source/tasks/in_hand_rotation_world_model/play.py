@@ -25,13 +25,14 @@ from mjlab.sensor import ContactMatch, ContactSensorCfg
 
 from .config.task_spec import TaskSpec
 from .config.env_cfg import make_env_cfg
-from .config.hand import FINGERS, FIRMWARE_KP, link_collision_prefix, link_index
+from .config.hand import FINGERS, FIRMWARE_KP, LINKS_PER_FINGER, link_collision_prefix, link_index
 from .mdp.rewards import collision_ids, geom_index
 from .training.policy import load_actor
 
 DEG = 180.0 / np.pi
 FAST_TAU = 0.15
 SKIP = 10
+MIN_STEPS = 20  # valid steps an env needs before its wobble counts
 
 
 def make_play_cfg(spec: TaskSpec, n: int, seconds: float, seed: int) -> ManagerBasedRlEnvCfg:
@@ -44,7 +45,7 @@ def make_play_cfg(spec: TaskSpec, n: int, seconds: float, seed: int) -> ManagerB
     cfg.seed = seed
     cfg.scene.sensors = tuple(cfg.scene.sensors) + (ContactSensorCfg(
         name="ball_tip",
-        primary=ContactMatch(mode="geom", pattern=tuple(f"^{link_collision_prefix(link_index(f, 4))}.*_collision$" for f in range(1, FINGERS + 1)),
+        primary=ContactMatch(mode="geom", pattern=tuple(f"^{link_collision_prefix(link_index(f, LINKS_PER_FINGER))}.*_collision$" for f in range(1, FINGERS + 1)),
                              entity="robot"),
         secondary=ContactMatch(mode="subtree", pattern="ball", entity="ball"),
         fields=("found",), reduce="none", num_slots=1),)
@@ -100,6 +101,9 @@ class VideoWriter:
 def rollout(env, actor, kp, steps, frame_cb=None):
     """Run the actor and return the evaluation metrics."""
     n = env.num_envs
+    if steps <= SKIP + MIN_STEPS:
+        raise ValueError(f"evaluation needs more than {(SKIP + MIN_STEPS) * env.step_dt:.2f} s, got "
+                         f"{steps * env.step_dt:.2f} s")
     obs, _ = env.reset()
     set_kp(env, kp)
     robot, ball = env.scene["robot"], env.scene["ball"]
@@ -110,7 +114,7 @@ def rollout(env, actor, kp, steps, frame_cb=None):
     coll_ids = collision_ids(collision)
     tips = env.scene["ball_tip"]
     tip_names = [n.split("/")[-1] for n in tips.primary_names]
-    tip_ids = [geom_index(tip_names, link_index(f, 4)) for f in range(1, FINGERS + 1)]
+    tip_ids = [geom_index(tip_names, link_index(f, LINKS_PER_FINGER)) for f in range(1, FINGERS + 1)]
     spin_target = float(env.reward_manager.get_term_cfg("spin").params["target"])
 
     alpha = env.step_dt / FAST_TAU
@@ -152,15 +156,20 @@ def rollout(env, actor, kp, steps, frame_cb=None):
     d2 = (d[1:] - d[:-1]).abs()[pair]
     flips = ((d[1:] * d[:-1]) < 0).float()[pair]
     fast = r["fast"]
-    wobble = np.mean([float(fast[ok[:, i], i].std()) for i in range(n) if ok[:, i].sum() > 20])
+    wobble = [float(fast[ok[:, i], i].std()) for i in range(n) if ok[:, i].sum() > MIN_STEPS]
+    if not wobble:
+        print(f"[WARN] no env held the ball for more than {MIN_STEPS} evaluated steps; ball metrics may be NaN",
+              flush=True)
+    bz = r["bz"][ok].numpy()
     return dict(
         kp=kp, hold=float(alive.float().mean()), life_s=float(life.mean() * env.step_dt),
         wz=float(r["wz"][ok].mean()), wrong_way=float((fast[ok] * np.sign(spin_target) < 0).float().mean()),
-        wobble=float(wobble), wxy=float(r["wxy"][ok].mean()), bounce=float((r["vz"][ok] > 0.05).float().mean()),
-        ball_z_mm=float(r["bz"][ok].mean()), ball_z_p10_mm=float(np.percentile(r["bz"][ok].numpy(), 10)),
+        wobble=float(np.mean(wobble)) if wobble else float("nan"), wxy=float(r["wxy"][ok].mean()),
+        bounce=float((r["vz"][ok] > 0.05).float().mean()),
+        ball_z_mm=float(r["bz"][ok].mean()), ball_z_p10_mm=float(np.percentile(bz, 10)) if bz.size else float("nan"),
         contact=[round(float(x), 3) for x in r["contact"][ok].mean(0)], ref_deg=float(r["ref"][ok].mean()),
         joint_speed=float(r["jv"][ok].mean()), target_speed=float(d.abs().mean(-1)[ok].mean() / env.step_dt),
-        target_d2=float(d2.mean()), target_d2_by_joint=[round(float(x), 3) for x in d2.mean(0).reshape(5, 4).mean(0)],
+        target_d2=float(d2.mean()), target_d2_by_joint=[round(float(x), 3) for x in d2.mean(0).reshape(FINGERS, LINKS_PER_FINGER).mean(0)],
         flips=float(flips.mean()), collision_steps=float((r["collisions"][ok] > 0).float().mean()),
         collision_links=float(r["collisions"][ok].mean()),
     )
