@@ -41,8 +41,16 @@ def link_index(finger: int, link: int) -> int:
 
 
 JOINT_NAMES = HX5_D20_RIGHT_REV3_JOINTS
-LINK_NAMES = (PALM,) + tuple(f"finger_r_link{k}" for k in range(1, 21))
-TIP_LINKS = tuple(f"finger_r_link{link_index(f, 4)}" for f in range(1, FINGERS + 1))
+NJ = len(JOINT_NAMES)
+LINK_NAMES = (PALM,) + tuple(f"finger_r_link{k}" for k in range(1, FINGERS * LINKS_PER_FINGER + 1))
+POLICY_OBS_WIDTHS = {  # policy input terms in order
+    "reference_joint_pos": NJ,
+    "reference_link_pos_palm_xyz": 3 * len(LINK_NAMES),
+    "joint_pos_rel": NJ,
+    "joint_vel_rel": NJ,
+    "previous_action": NJ,
+}
+TIP_LINKS = tuple(f"finger_r_link{link_index(f, LINKS_PER_FINGER)}" for f in range(1, FINGERS + 1))
 FINGER_COLLISION_GEOMS = (r"^finger_r_link\d+_hx5_d20_.*_collision$",)
 HAND_COLLISION_GEOMS = (rf"^{PALM}_collision_\d+$",) + FINGER_COLLISION_GEOMS
 

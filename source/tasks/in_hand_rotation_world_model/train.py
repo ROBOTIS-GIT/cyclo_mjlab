@@ -96,7 +96,7 @@ def train(spec: TaskSpec, args):
     task.collision_head = learner.coll
 
     def save(tag):
-        torch.save(actor.checkpoint(it=it, n_up=learner.n_up, task="in_hand_rotation_world_model_tennis_spin", obs="reference83+q_rel+qd+a1",
+        torch.save(actor.checkpoint(it=it, n_up=learner.n_up, task="in_hand_rotation_world_model_tennis_spin", obs=f"reference{task.obs_dim - 3 * task.nj}+q_rel+qd+a1",
                                     alpha=task.alpha), out / "ckpt" / f"actor_{tag}.pt")
         torch.save(learner.state_dict(it), out / "ckpt" / f"model_{tag}.pt")
 
@@ -157,7 +157,9 @@ def check(spec: TaskSpec, n: int = 64, steps: int = 200, device: str = "cpu"):
     d_fk = (task.fk(task.read_state()[:, task.S["q"]]) - local).norm(dim=-1)
     print(f"[check] FK |d| mean {float(d_fk.mean() * 1e3):.3f} mm max {float(d_fk.max() * 1e3):.3f} mm")
     ours, theirs = task.policy_obs(task.read_state(), task.read_memory()), env.observation_manager.compute()["policy"]
-    print(f"[check] policy obs |d| reference {float((ours[:, :83] - theirs[:, :83]).abs().max()):.2e} "
-          f"last action {float((ours[:, 123:] - theirs[:, 123:]).abs().max()):.2e} "
-          f"joints {float((ours[:, 83:103] - theirs[:, 83:103]).abs().mean()):.2e} (observation noise)")
+    ref, last = task.obs_dim - 3 * task.nj, task.obs_dim - task.nj
+    print(f"[check] policy obs |d| reference {float((ours[:, :ref] - theirs[:, :ref]).abs().max()):.2e} "
+          f"last action {float((ours[:, last:] - theirs[:, last:]).abs().max()):.2e} "
+          f"joints {float((ours[:, ref:ref + task.nj] - theirs[:, ref:ref + task.nj]).abs().mean()):.2e} "
+          "(observation noise)")
     env.close()

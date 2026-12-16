@@ -21,7 +21,8 @@ from mjlab.managers import ManagerTermBase
 from mjlab.utils.lab_api.math import quat_apply_inverse
 
 from ..config.ball import ball_radius
-from ..config.hand import FINGERS, JOINT_NAMES, LINK_NAMES, TIP_LINKS, link_collision_prefix, link_index
+from ..config.hand import (FINGERS, JOINT_NAMES, LINK_NAMES, LINKS_PER_FINGER, TIP_LINKS, link_collision_prefix,
+                           link_index)
 from .reference import palm_frame
 
 BALL_SIGMA = 0.03  # m, ball distance from its target where the position reward falls to 1/e; set for the tennis-ball spin task
@@ -77,7 +78,8 @@ def steady_terms(wz, ema, warm, dt, target):
 def collision_ids(sensor):
     """Return the sensor indices of finger links 2 to 4."""
     names = [n.split("/")[-1] for n in sensor.primary_names]
-    return [geom_index(names, link_index(f, j)) for f in range(1, FINGERS + 1) for j in (2, 3, 4)]
+    return [geom_index(names, link_index(f, j)) for f in range(1, FINGERS + 1)
+            for j in range(2, LINKS_PER_FINGER + 1)]
 
 
 def geom_index(names, k):

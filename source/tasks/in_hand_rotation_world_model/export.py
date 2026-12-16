@@ -174,7 +174,8 @@ class Deployment:
         robot, ball = env.scene["robot"], env.scene["ball"]
         motion = env.command_manager.get_term("reference")
         action = env.action_manager.get_term("finger_offset")
-        r, last = np.zeros((n, 20)), np.zeros((n, 20))
+        nj = len(self.joints)
+        r, last = np.zeros((n, nj)), np.zeros((n, nj))
         alive, life, wz = np.ones(n, bool), np.full(n, steps), []
         obs_env = None
         for t in range(steps):
@@ -186,7 +187,7 @@ class Deployment:
             obs = np.concatenate([c, q - self.q_default, qd, last], -1)
             a = self.policy(obs)
             r = self.alpha * np.clip(self.scale * a, *self.clip) + (1 - self.alpha) * r
-            target = c[:, :20] + r
+            target = c[:, :nj] + r
             last = a
             if check and obs_env is not None:
                 assert np.abs(obs - obs_env).max() < 1e-4, f"observation differs at step {t}"

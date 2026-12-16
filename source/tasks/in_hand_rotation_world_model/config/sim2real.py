@@ -12,7 +12,7 @@ from mjlab.utils.string import resolve_expr
 from .. import REPO_ROOT
 from .task_spec import TaskSpec
 from .env_cfg import make_env_cfg
-from .hand import FIRMWARE_KP, LINK_NAMES
+from .hand import FIRMWARE_KP, LINK_NAMES, POLICY_OBS_WIDTHS
 
 
 def sim2real_config(spec: TaskSpec, training_args: dict, kp: float) -> dict:
@@ -34,13 +34,7 @@ def sim2real_config(spec: TaskSpec, training_args: dict, kp: float) -> dict:
             "stiffness": None,
             "damping": None,
         }
-    fields = {
-        "reference_joint_pos": len(joints),
-        "reference_link_pos_palm_xyz": 3 * len(LINK_NAMES),
-        "joint_pos_rel": len(joints),
-        "joint_vel_rel": len(joints),
-        "previous_action": len(joints),
-    }
+    fields = dict(POLICY_OBS_WIDTHS)
     return {
         "task": training_args["task"],
         "training_args": training_args,

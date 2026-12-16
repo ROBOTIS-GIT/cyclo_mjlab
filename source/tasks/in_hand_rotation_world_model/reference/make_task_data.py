@@ -27,7 +27,7 @@ import numpy as np
 from mjlab.entity import EntityCfg
 
 from ..config.ball import ball_radius, ball_spec
-from ..config.hand import BASE_POS, JOINT_NAMES, LINK_NAMES, PALM, PALM_UP, TIP_LINKS
+from ..config.hand import BASE_POS, FINGERS, JOINT_NAMES, LINK_NAMES, NJ, PALM, PALM_UP, TIP_LINKS, link_index
 from ..mdp.rewards import MIN_SPIN
 
 HZ = 50.0
@@ -94,7 +94,7 @@ class SettleScene:
         self.ball_geom = m.geom("ball").id
         self.radius = ball_radius(m)
         self.palm = m.body(PALM).id
-        self.knuckles = [m.body(f"finger_r_link{k}").id for k in (5, 9, 13, 17)]
+        self.knuckles = [m.body(LINK_NAMES[link_index(f, 1)]).id for f in range(2, FINGERS + 1)]
         self.tips = [m.body(n).id for n in TIP_LINKS]
         self.tip_geoms = [[g for g in range(m.ngeom) if m.geom_bodyid[g] == b and m.geom_contype[g]]
                           for b in self.tips]
@@ -148,7 +148,7 @@ def start_states(scene, poses, frames, n, args, rng):
     for c0 in range(0, n, args.chunk):
         nb = min(args.chunk, n - c0)
         k = rng.integers(len(poses), size=nb)
-        q0 = np.clip(poses[k] + rng.uniform(-args.noise, args.noise, (nb, 20)), scene.lo, scene.hi)
+        q0 = np.clip(poses[k] + rng.uniform(-args.noise, args.noise, (nb, NJ)), scene.lo, scene.hi)
         init, palm_z = np.zeros((nb, nstate)), np.zeros(nb)
         for b in range(nb):
             p = scene.nest_pos(q0[b])

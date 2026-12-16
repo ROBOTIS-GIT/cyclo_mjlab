@@ -23,13 +23,13 @@ import torch
 from mjlab.utils.lab_api.math import quat_apply, quat_apply_inverse, quat_conjugate, quat_mul, quat_unique
 
 from ..config.ball import ball_radius
-from ..config.hand import LINK_NAMES, PALM, Q_NOISE, QD_NOISE
+from ..config.hand import FINGERS, LINK_NAMES, NJ, PALM, POLICY_OBS_WIDTHS, Q_NOISE, QD_NOISE
 from ..mdp import rewards as R
 from ..mdp.actions import filtered_offset
 from .networks import mlp, quat_to_rot6d, state_slices
 
-MEMORY = (("r", 20), ("r1", 20), ("a1", 20), ("a2", 20), ("ema", 1), ("contact", 5), ("age", 1), ("time", 1),
-          ("start", 1), ("end", 1), ("bias", 20))
+MEMORY = (("r", NJ), ("r1", NJ), ("a1", NJ), ("a2", NJ), ("ema", 1), ("contact", FINGERS), ("age", 1), ("time", 1),
+          ("start", 1), ("end", 1), ("bias", NJ))
 
 
 def _slices(layout):
@@ -112,9 +112,9 @@ class CollisionHead(torch.nn.Module):
 
     def __init__(self, n_out, hidden=256):
         super().__init__()
-        self.net = mlp(20, (hidden, hidden), n_out, torch.nn.ELU)
-        self.register_buffer("mu", torch.zeros(20))
-        self.register_buffer("sd", torch.ones(20))
+        self.net = mlp(NJ, (hidden, hidden), n_out, torch.nn.ELU)
+        self.register_buffer("mu", torch.zeros(NJ))
+        self.register_buffer("sd", torch.ones(NJ))
 
     def forward(self, q):
         return self.net((q - self.mu) / self.sd)
@@ -122,10 +122,10 @@ class CollisionHead(torch.nn.Module):
 
 class TennisWorldModelTask:
     """State, memory, rewards and policy input of the tennis task."""
-    nj = 20
-    d_state = 3 * 20 + 13
-    d_ctx = 5
-    obs_dim = 83 + 3 * 20
+    nj = NJ
+    d_state = max(s.stop for s in state_slices(NJ).values())
+    d_ctx = 5  # servo gain, input voltage, ball mass, ball friction, hand friction
+    obs_dim = sum(POLICY_OBS_WIDTHS.values())
 
     def __init__(self, env):
         self.env, self.dev = env, env.device
