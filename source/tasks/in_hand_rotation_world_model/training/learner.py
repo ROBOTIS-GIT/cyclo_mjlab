@@ -172,6 +172,8 @@ class Learner:
                 self.coll.mu.copy_(q.mean(0))
                 self.coll.sd.copy_(q.std(0).clamp_min(1e-3))
             self.coll_fitted = True
+        if not steps:
+            return {}
         for _ in range(steps):
             pick = valid[torch.randint(len(valid), (4096,), device=self.dev)]
             x, y = col.coll_q[pick[:, 0], pick[:, 1]], col.coll_y[pick[:, 0], pick[:, 1]]

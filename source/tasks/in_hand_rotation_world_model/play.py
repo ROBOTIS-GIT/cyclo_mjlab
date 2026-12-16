@@ -196,7 +196,7 @@ def evaluate(spec: TaskSpec, checkpoint, n=16, kps=(FIRMWARE_KP,), seconds=20.0,
     env.close()
     if out:
         with open(out, "w") as f:
-            json.dump(results, f, indent=1)
+            json.dump(json.loads(json.dumps(results), parse_constant=lambda _: None), f, indent=1)  # NaN -> null
     return results
 
 
