@@ -30,9 +30,5 @@ def load_hx5_d20_right_rev2_spec() -> mujoco.MjSpec:
 
 
 def get_hx5_d20_right_rev2_cfg(*, actuator: HandActuator = "bam") -> EntityCfg:
+    """HX5-D20 right rev2; fitted XM335 (BAM) by default, actuator="xml" for the MJCF servos."""
     return make_hand_cfg(load_hx5_d20_right_rev2_spec, HX5_D20_RIGHT_REV2_JOINTS, actuator=actuator)
-
-
-def get_hx5_d20_rev2_right_bam_cfg() -> EntityCfg:
-    """Drive the right hand with the fitted XM335 motor force range."""
-    return get_hx5_d20_right_rev2_cfg(actuator="bam")

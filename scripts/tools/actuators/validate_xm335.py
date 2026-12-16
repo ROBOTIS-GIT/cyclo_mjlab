@@ -19,12 +19,15 @@ from mjlab.sim import MujocoCfg, Simulation, SimulationCfg
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 from source.actuators.bam import XM335BamActuatorCfg
 from source.assets.robots.robotis_hand import (
-    get_hx5_d20_rev2_left_bam_cfg,
-    get_hx5_d20_rev2_right_bam_cfg,
+    get_hx5_d20_left_rev2_cfg,
+    get_hx5_d20_right_rev2_cfg,
 )
+from source.assets.robots.robotis_hand.hx5_d20_left_rev2 import HX5_D20_LEFT_REV2_JOINTS
+from source.assets.robots.robotis_hand.hx5_d20_right_rev2 import HX5_D20_RIGHT_REV2_JOINTS
 
 DT = 0.005
-HAND_CONFIGS = {"left": get_hx5_d20_rev2_left_bam_cfg, "right": get_hx5_d20_rev2_right_bam_cfg}
+HAND_CONFIGS = {"left": get_hx5_d20_left_rev2_cfg, "right": get_hx5_d20_right_rev2_cfg}
+HAND_JOINTS = {"left": HX5_D20_LEFT_REV2_JOINTS, "right": HX5_D20_RIGHT_REV2_JOINTS}
 
 
 def rig_config(path: Path) -> EntityCfg:
@@ -98,7 +101,7 @@ def validate(rig_urdf: Path | None, output: Path, hand: str = "right"):
     actuator, = entity.actuators
     model = copy.copy(sim.mj_model)
     cpu = mujoco.MjData(model)
-    expected = ("XM335_JOINT",) if rig_urdf else tuple(f"finger_{hand[0]}_joint{i}" for i in range(1, 21))
+    expected = ("XM335_JOINT",) if rig_urdf else HAND_JOINTS[hand]
     assert tuple(actuator.target_names) == expected and model.nu == len(expected)
     names = [model.actuator(i).name for i in range(model.nu)]
     bam = load_model(actuator.cfg.json_path)

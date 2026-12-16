@@ -79,10 +79,11 @@ def run(headless: bool, num_envs: int = 1, actuator: HandActuator = "bam") -> No
 
     model = sim.mj_model
     hands = [scene["left"], scene["right"]]
+    nj = len(hands[0].joint_names)
     for hand in hands:
         drive, = hand.actuators
-        if len(drive.target_names) != 20 or drive.command_field != "position":
-            raise RuntimeError(f"Expected 20 position-controlled joints for {drive_name}")
+        if len(drive.target_names) != nj or drive.command_field != "position":
+            raise RuntimeError(f"Expected {nj} position-controlled joints for {drive_name}")
     # Use each hand's own signed range. Several left-hand joints flex towards negative angles.
     joint_ids = np.array([hand.indexing.joint_ids.cpu().numpy() for hand in hands])
     limits = model.jnt_range[joint_ids]
@@ -124,7 +125,7 @@ def run(headless: bool, num_envs: int = 1, actuator: HandActuator = "bam") -> No
                     if 1 + num_envs * (visible_geoms - 1) > viewer.user_scn.maxgeom:
                         raise ValueError("Too many hand meshes for the native viewer; reduce --num-envs")
         while viewer is None or viewer.is_running():
-            for j in range(20):
+            for j in range(nj):
                 names = [hand.joint_names[j] for hand in hands]
                 addresses = model.jnt_qposadr[joint_ids[:, j]]
                 start = sim.data.qpos.cpu().numpy()[:, addresses].copy()
@@ -160,7 +161,7 @@ def run(headless: bool, num_envs: int = 1, actuator: HandActuator = "bam") -> No
                                     mujoco.mj_kinematics(model, extra_data)
                                     mujoco.mjv_addGeoms(model, extra_data, viewer.opt, perturb,
                                                        mujoco.mjtCatBit.mjCAT_DYNAMIC, viewer.user_scn)
-                            viewer.set_texts((None, None, f"{drive_name}   {j + 1}/20\n" + "\n".join(names),
+                            viewer.set_texts((None, None, f"{drive_name}   {j + 1}/{nj}\n" + "\n".join(names),
                                               f"pair 1/{num_envs}: target / measured (deg)\n"
                                               f"{math.degrees(goals[0, j, step]):+.0f} / {math.degrees(actual[0, 0]):+.0f}\n"
                                               f"{math.degrees(goals[1, j, step]):+.0f} / {math.degrees(actual[0, 1]):+.0f}"))

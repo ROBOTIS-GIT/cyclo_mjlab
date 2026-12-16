@@ -17,22 +17,15 @@
 """ROBOTIS Hand assets loaded from the pinned robotis_hand submodule."""
 
 from ._hx5_d20 import HandActuator
-from .hx5_d20_left_rev2 import get_hx5_d20_left_rev2_cfg, get_hx5_d20_rev2_left_bam_cfg
-from .hx5_d20_left_rev3 import get_hx5_d20_left_rev3_cfg, get_hx5_d20_rev3_left_bam_cfg
-from .hx5_d20_right_rev2 import get_hx5_d20_rev2_right_bam_cfg, get_hx5_d20_right_rev2_cfg
-from .hx5_d20_right_rev3 import get_hx5_d20_rev3_right_bam_cfg, get_hx5_d20_right_rev3_cfg
-
-get_hx5_d20_rev2_right_cfg = get_hx5_d20_right_rev2_cfg
+from .hx5_d20_left_rev2 import get_hx5_d20_left_rev2_cfg
+from .hx5_d20_left_rev3 import get_hx5_d20_left_rev3_cfg
+from .hx5_d20_right_rev2 import get_hx5_d20_right_rev2_cfg
+from .hx5_d20_right_rev3 import get_hx5_d20_right_rev3_cfg
 
 __all__ = [
     "HandActuator",
     "get_hx5_d20_left_rev2_cfg",
-    "get_hx5_d20_rev2_left_bam_cfg",
     "get_hx5_d20_right_rev2_cfg",
-    "get_hx5_d20_rev2_right_cfg",
-    "get_hx5_d20_rev2_right_bam_cfg",
     "get_hx5_d20_left_rev3_cfg",
-    "get_hx5_d20_rev3_left_bam_cfg",
     "get_hx5_d20_right_rev3_cfg",
-    "get_hx5_d20_rev3_right_bam_cfg",
 ]

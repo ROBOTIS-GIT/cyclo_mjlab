@@ -19,8 +19,8 @@
 #   python scripts/visualize_robot.py k1 --mode both
 #   python scripts/visualize_robot.py k1 --mode visual
 #   python scripts/visualize_robot.py k1 --mode collision
-#   python scripts/visualize_robot.py hx5_d20_right --mode visual
-#   python scripts/visualize_robot.py hx5_d20_left --mode collision
+#   python scripts/visualize_robot.py hx5_d20_right_rev2 --mode visual
+#   python scripts/visualize_robot.py hx5_d20_left_rev2 --mode collision
 #   python scripts/visualize_robot.py hx5_d20_right_rev3 --mode visual
 #   python scripts/visualize_robot.py hx5_d20_left_rev3 --mode visual
 
@@ -55,9 +55,6 @@ from source.assets.robots.robotis_hand import (
 
 ROBOT_BUILDERS: dict[str, Callable[[], EntityCfg]] = {
   "k1": get_k1_rev1_cfg,
-  "hx5_d20_rev2_right": get_hx5_d20_right_rev2_cfg,
-  "hx5_d20_right": get_hx5_d20_right_rev2_cfg,
-  "hx5_d20_left": get_hx5_d20_left_rev2_cfg,
   "hx5_d20_right_rev2": get_hx5_d20_right_rev2_cfg,
   "hx5_d20_left_rev2": get_hx5_d20_left_rev2_cfg,
   "hx5_d20_right_rev3": get_hx5_d20_right_rev3_cfg,
