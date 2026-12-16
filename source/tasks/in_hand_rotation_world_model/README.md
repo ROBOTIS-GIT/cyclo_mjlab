@@ -57,7 +57,7 @@ The clip's best-matching poses at least 8 s apart give the loop. Start states ar
 | `action_rate`, `action_acc`, `smooth` | smooth actions and offsets |
 | `self_touch` | no finger self-collision |
 
-The world model recomputes the same terms on predicted states (`training/world_model.py`), with self-collision from a learned head. Training draws start frames by failure rate (BeyondMimic [2]) and applies servo, friction, mass and palm-tilt randomization.
+The world model recomputes the same terms on predicted states (`training/world_model.py`), with self-collision from a learned head. Training draws start frames by failure rate (BeyondMimic [2]) and applies servo, friction, mass and palm-tilt randomization. The servo randomization scales the firmware P gain 400 by 0.6–1.6 (P 240–640) and the supply voltage by 0.85–1.5 per environment (`mdp/events.py`), so the policy stays robust around the real hand's P 400; P above 300 is extrapolated by the BAM model.
 
 ## Layout
 
