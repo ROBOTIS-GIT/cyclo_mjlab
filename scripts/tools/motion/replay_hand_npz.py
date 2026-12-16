@@ -27,8 +27,16 @@ import mujoco
 import numpy as np
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(PROJECT_ROOT))
+from source.assets.robots.robotis_hand.hx5_d20_right_rev3 import HX5_D20_RIGHT_REV3_XML_PATH  # noqa: E402
+from source.tasks.in_hand_rotation_world_model.config.hand import (  # noqa: E402
+    JOINT_NAMES,
+    LINK_NAMES,
+    PALM,
+    PALM_UP,
+)
+
 REQUIRED_NPZ_KEYS = ("q", "dt", "links")
-PALM_NAME = "hx5_d20_right_base"
 
 
 def load_npz(path: str | Path) -> dict[str, np.ndarray]:
@@ -43,8 +51,10 @@ def load_npz(path: str | Path) -> dict[str, np.ndarray]:
     if not all(np.all(np.isfinite(output[key])) for key in REQUIRED_NPZ_KEYS):
         raise ValueError("Motion NPZ contains NaN or infinite values.")
     q, dt, links = output["q"], output["dt"], output["links"]
-    if q.ndim != 2 or q.shape[1] != 20 or links.shape != (len(q), 21, 3):
-        raise ValueError("HX5 reference requires q (T, 20) and palm-frame links (T, 21, 3).")
+    if q.ndim != 2 or q.shape[1] != len(JOINT_NAMES) or links.shape != (len(q), len(LINK_NAMES), 3):
+        raise ValueError(
+            f"HX5 reference requires q (T, {len(JOINT_NAMES)}) and palm-frame links (T, {len(LINK_NAMES)}, 3)."
+        )
     if dt.size != 1 or dt.item() <= 0:
         raise ValueError("HX5 dt must be a positive scalar in seconds.")
     return output
@@ -52,25 +62,22 @@ def load_npz(path: str | Path) -> dict[str, np.ndarray]:
 
 def load_model(model_path: Path | None) -> mujoco.MjModel:
     if model_path is None:
-        sys.path.insert(0, str(PROJECT_ROOT))
-        from source.assets.robots.robotis_hand.hx5_d20_right_rev3 import HX5_D20_RIGHT_REV3_XML_PATH
-
         model_path = HX5_D20_RIGHT_REV3_XML_PATH
     path = Path(model_path).expanduser().resolve()
     if not path.is_file():
         raise FileNotFoundError(f"HX5 MJCF was not found: {path}. Check the robotis_hand submodule.")
     spec = mujoco.MjSpec.from_file(str(path))
     # Same fixed, palm-up wrist orientation as the tennis-spin task.
-    palm_body = spec.body(PALM_NAME)
+    palm_body = spec.body(PALM)
     if palm_body is None:
-        raise ValueError(f"HX5 model must contain the palm body {PALM_NAME!r}.")
-    palm_body.quat = (np.sqrt(0.5), 0, -np.sqrt(0.5), 0)
+        raise ValueError(f"HX5 model must contain the palm body {PALM!r}.")
+    palm_body.quat = PALM_UP
     return spec.compile()
 
 
 def validate_links(model, qpos, links, tolerance):
-    palm = model.body(PALM_NAME).id
-    bodies = [palm] + [model.body(f"finger_r_link{i}").id for i in range(1, 21)]
+    palm = model.body(PALM).id
+    bodies = [model.body(name).id for name in LINK_NAMES]
     data = mujoco.MjData(model)
     max_error = 0.0
     for pose, target in zip(qpos, links, strict=True):
@@ -133,11 +140,11 @@ def main() -> None:
         end = end_arg
 
     model = load_model(args.model)
-    joints = [model.joint(f"finger_r_joint{i}").id for i in range(1, 21)]
+    joints = [model.joint(name).id for name in JOINT_NAMES]
     qpos = np.tile(model.qpos0, (frames, 1))
     qpos[:, model.jnt_qposadr[joints]] = q
     max_error = validate_links(model, qpos[start:end], motion_data["links"][start:end], args.position_tolerance)
-    print(f"[INFO] HX5 right hand: {frames} frames, 20 joints, max link error {max_error:.3e} m")
+    print(f"[INFO] HX5 right hand: {frames} frames, {len(joints)} joints, max link error {max_error:.3e} m")
     if args.validate_only:
         print("[INFO] NPZ validation complete.")
         return
@@ -148,7 +155,7 @@ def main() -> None:
     if fps <= 0.0:
         raise ValueError("Replay FPS must be positive.")
 
-    palm = model.body(PALM_NAME).id
+    palm = model.body(PALM).id
     data = mujoco.MjData(model)
     frame = start
     rendered_frames = 0
