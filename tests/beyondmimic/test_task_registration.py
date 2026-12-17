@@ -53,7 +53,7 @@ class BeyondMimicRegistration(unittest.TestCase):
             )
 
 
-@pytest.mark.parametrize("revision", ["Rev1", "Rev2"])
+@pytest.mark.parametrize("revision", ["Rev1", "Rev2", "Rev3"])
 @pytest.mark.parametrize("motion", ["Dance1", "Dance2"])
 def test_train_and_play_use_the_same_task_directory(tmp_path, monkeypatch, revision, motion):
     from types import SimpleNamespace
@@ -105,7 +105,7 @@ def test_train_and_play_use_the_same_task_directory(tmp_path, monkeypatch, revis
 def test_explicit_experiment_name_is_preserved(tmp_path, monkeypatch):
     from scripts.reinforcement_learning import train
 
-    task = "Cyclo-BeyondMimic-K1-Rev2-Dance1"
+    task = "Cyclo-BeyondMimic-K1-Rev3-Dance1"
     cfg = train.TrainConfig.from_task(task)
     cfg.agent.experiment_name = "custom"
     monkeypatch.chdir(tmp_path)

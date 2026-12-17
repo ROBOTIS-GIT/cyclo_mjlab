@@ -253,7 +253,7 @@ def test_world_model_only_initialization(tmp_path):
         torch.testing.assert_close(value, unstructured.state_dict()[key])
 
 
-@pytest.mark.parametrize("src_rev,dst_rev,has_sampler", [(1, 1, False), (1, 2, True), (2, 1, True)])
+@pytest.mark.parametrize("src_rev,dst_rev,has_sampler", [(1, 1, False), (1, 2, True), (2, 1, True), (2, 3, True)])
 def test_resume_prepares_target_registered_motions(
     tmp_path, monkeypatch, src_rev, dst_rev, has_sampler
 ):
@@ -269,7 +269,7 @@ def test_resume_prepares_target_registered_motions(
     path = run / "last.pt"
     torch.save(
         dict(
-            args=dict(robot="k1" if src_rev == 1 else "k1_rev2", iterations=100),
+            args=dict(robot="k1" if src_rev == 1 else f"k1_rev{src_rev}", iterations=100),
             iteration=50,
             ctrl={"env_bins": {}} if has_sampler else None,
             pi={},

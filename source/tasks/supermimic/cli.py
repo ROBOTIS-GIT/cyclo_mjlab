@@ -26,10 +26,11 @@ def convert_motion_command(argv):
     from .reference.motion import convert_motion, model_joint_names
     from source.assets.robots.ai_sapiens.k1_rev1 import get_k1_rev1_cfg
     from source.assets.robots.ai_sapiens.k1_rev2 import get_k1_rev2_cfg
+    from source.assets.robots.ai_sapiens.k1_rev3 import get_k1_rev3_cfg
 
-    robots = {"k1_rev1": get_k1_rev1_cfg, "k1_rev2": get_k1_rev2_cfg}
+    robots = {"k1_rev1": get_k1_rev1_cfg, "k1_rev2": get_k1_rev2_cfg, "k1_rev3": get_k1_rev3_cfg}
     parser = argparse.ArgumentParser()
-    parser.add_argument("--robot", choices=robots, default="k1_rev2", help="K1 model for motion validation (default: k1_rev2)")
+    parser.add_argument("--robot", choices=robots, default="k1_rev3", help="K1 model for motion validation (default: k1_rev3)")
     parser.add_argument("input")
     parser.add_argument("output")
     files = parser.parse_args(argv)

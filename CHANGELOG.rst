@@ -2,6 +2,11 @@
 Changelog for package cyclo_mjlab
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+1.3.0 (2026-12-11)
+------------------
+* Added K1 Rev.3 tasks and motions for Velocity, BeyondMimic, SuperMimic, and BlinkMimic.
+* Contributors: Kiwoong Park
+
 1.2.0 (2026-12-10)
 ------------------
 * Added InHandRotationWorldModel: HX5-D20 Rev.3 tennis-ball spin trained with a world-model policy on the XM335 BAM actuator model, with evaluation and a numpy deployment export.
