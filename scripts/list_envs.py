@@ -28,6 +28,7 @@ import mjlab.tasks  # noqa: F401
 import source.tasks
 from mjlab.tasks.registry import list_tasks
 from source.tasks.blinkmimic.config import TASKS as BLINKMIMIC_TASKS
+from source.tasks.in_hand_rotation_world_model.config import TASKS as IN_HAND_ROTATION_TASKS
 
 
 def list_environments(keyword: str | None = None):
@@ -42,6 +43,7 @@ def list_environments(keyword: str | None = None):
 
   tasks = {name for name in list_tasks() if name.startswith("Cyclo-")}
   tasks.update(BLINKMIMIC_TASKS)
+  tasks.update(IN_HAND_ROTATION_TASKS)
   matches = sorted(name for name in tasks if not keyword or keyword.lower() in name.lower())
   for index, task_id in enumerate(matches, start=1):
     table.add_row([index, task_id])
