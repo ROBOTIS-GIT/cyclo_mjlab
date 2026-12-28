@@ -2,13 +2,6 @@
 Changelog for package cyclo_mjlab
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-1.4.0 (2026-12-28)
-------------------
-* Added MimicNow tasks for K1 Rev.1, Rev.2 and Rev.3: world-model motion tracking within a wall-clock budget, with training, playback, headless evaluation and ONNX export in the BlinkMimic deployment contract.
-* Added the MimicNow learner adapted from wangyenjen/MimicNow (``source/tasks/mimicnow/core``) with its Apache-2.0 license.
-* The BlinkMimic viewer accepts a family name so that MimicNow reuses it.
-* Contributors: Eunsung Kim
-
 1.3.0 (2026-12-11)
 ------------------
 * Added K1 Rev.3 tasks and motions for Velocity, BeyondMimic, SuperMimic, and BlinkMimic.
