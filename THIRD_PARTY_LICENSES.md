@@ -141,6 +141,14 @@ No new motion library, private dataset, trained weight or exported model is
 distributed by the BlinkMimic feature. Those materials have separate provenance
 and usage/redistribution conditions; the software license does not clear them.
 
+## MimicNow
+
+`source/tasks/mimicnow/core` contains code adapted from the Apache-2.0 project [wangyenjen/MimicNow](https://github.com/wangyenjen/MimicNow) at `5b88138`. Its Apache License 2.0 is retained at [LICENSE.mimicnow](source/tasks/mimicnow/LICENSE.mimicnow). Each adapted file names its source and the retained license in its license header.
+
+The adaptation replaces the Unitree G1 with the 23-DoF K1 (joints, tracked bodies, motors, mirror maps, self-collision pairs), separates the simulator behind `core/env.py`, reads motion libraries written by `prepare.py`, and fits the gap networks of `tools/fit_leg_gap.py` and `tools/fit_body_gaps.py` for the task's robot model. The other files of `source/tasks/mimicnow` are ROBOTIS code.
+
+No motion library, trained weight or exported model of MimicNow is distributed.
+
 ## Better Actuator Models
 
 The HX5-D20 XM335 simulation uses the Apache-2.0 licensed [Rhoban BAM runtime at `62bd8ce`](https://github.com/Rhoban/bam/tree/62bd8ce12154340be97e06f7f41a0ca8f116d967). The XM335 controller and fitted M6 JSON come from the October 2026 ROBOTIS XM335 identification handoff, controller contract `xm335_p256_slew_v1`.

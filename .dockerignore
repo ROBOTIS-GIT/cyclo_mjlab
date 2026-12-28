@@ -29,6 +29,7 @@ docker/.cache/
 **/.ruff_cache/
 .supermimic-data/
 .blinkmimic-data/
+.mimicnow-data/
 # Python package build outputs.
 build/
 dist/

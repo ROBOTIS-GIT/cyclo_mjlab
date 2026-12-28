@@ -24,6 +24,7 @@ from importlib.metadata import PackageNotFoundError, version
 TASK_PREFIXES = {
     "blinkmimic": "Cyclo-BlinkMimic-",
     "beyondmimic": "Cyclo-BeyondMimic-",
+    "mimicnow": "Cyclo-MimicNow-",
     "supermimic": "Cyclo-SuperMimic-",
     "in_hand_rotation_world_model": "Cyclo-InHandRotationWorldModel-",
 }
@@ -42,6 +43,10 @@ def load_rl_cfg(task_id):
 def task_names(family):
     if family == "blinkmimic":
         from source.tasks.blinkmimic.config import TASKS
+
+        return TASKS
+    if family == "mimicnow":
+        from source.tasks.mimicnow.config import TASKS
 
         return TASKS
     if family == "in_hand_rotation_world_model":
@@ -98,6 +103,10 @@ def route_command(action, argv=None):
         from source.tasks.blinkmimic.cli import main as blinkmimic_main
 
         blinkmimic_main(action, remaining)
+    elif family == "mimicnow":
+        from source.tasks.mimicnow.cli import main as mimicnow_main
+
+        mimicnow_main(action, remaining)
     elif family == "supermimic":
         from source.tasks.supermimic.cli import main as supermimic_main
 

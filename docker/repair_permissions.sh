@@ -13,7 +13,7 @@ for path in logs wandb; do
   fi
 done
 
-for path in .blinkmimic-data .supermimic-data /home/cyclo/.cache/{warp,pip,wandb} \
+for path in .blinkmimic-data .mimicnow-data .supermimic-data /home/cyclo/.cache/{warp,pip,wandb} \
     /home/cyclo/.triton /home/cyclo/.nv/ComputeCache /home/cyclo/.local/share/wandb; do
   if [[ -d "$path" && "$(realpath -s "$path")" == "$(realpath "$path")" ]]; then
     find "$path" -xdev -uid 0 \( -type d -o \( -type f -links 1 \) \) \

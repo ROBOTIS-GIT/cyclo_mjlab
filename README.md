@@ -22,6 +22,7 @@ The repository currently provides:
 - Automatic export of `exported/policy.onnx` and `exported/policy.pt` during Velocity or Mimic play
 - **SuperMimic**: differentiable world-model motion tracking with native MuJoCo/mjlab tasks
 - **BlinkMimic**: isolated released recipe with a K1 Rev.1 exact-state reference adapter
+- [MimicNow](#mimicnow): world-model motion tracking of the K1 within a 15-minute wall-clock budget
 - [HX5-D20 Rev.2 and Rev.3 hands](#hx5-d20-rev2-and-rev3-hands) with selectable actuators and a two-hand viewer
 - [InHandRotationWorldModel](#inhandrotationworldmodel): HX5-D20 Rev.3 tennis-ball spin with a world-model policy on the XM335 BAM model
 
@@ -243,6 +244,35 @@ Replace `<timestamp>` with the training run directory. Select
 bundles use `--checkpoint-dir` without requiring W&B sync; they are not PPO
 checkpoint files.
 
+### MimicNow
+
+A K1 policy trained within a wall-clock budget (900 s by default, counted from the start of the training process): a
+world model is fitted to the simulator data and the policy learns on rollouts imagined with it. The learner is adapted
+from [MimicNow](https://github.com/wangyenjen/MimicNow) and runs on BlinkMimic's K1 assets, scene and solver settings,
+so it needs the `third_party/blinkmimic` and `third_party/ai_sapiens` submodules. One task per revision tracks Dance1
+and Dance2:
+
+```bash
+python scripts/reinforcement_learning/train.py Cyclo-MimicNow-K1-Rev3-001
+
+# Score every clip from its first frame, then open the browser viewer. Both use the task's latest run by default.
+python scripts/reinforcement_learning/play.py Cyclo-MimicNow-K1-Rev3-001 --viewer headless
+python scripts/reinforcement_learning/play.py Cyclo-MimicNow-K1-Rev3-001 --checkpoint-dir logs/mimicnow/Cyclo-MimicNow-K1-Rev3-001/<timestamp>
+
+python scripts/reinforcement_learning/export.py --algorithm mimicnow Cyclo-MimicNow-K1-Rev3-001 \
+  --checkpoint logs/mimicnow/Cyclo-MimicNow-K1-Rev3-001/<timestamp>/final.pt --output-dir <new directory>
+```
+
+- The first run of a task prepares its motion library once under `.mimicnow-data/`, including two small networks that
+  predict the distances between the robot's bodies. This and the first compilation of the simulator are slower than
+  later runs; run a short training (`--max-wall-seconds 240`) first when the budget matters.
+- A run contains `final.pt`, `train_log.csv`, TensorBoard logs, `params/sim2real.yaml` and `run-record.json`. The ONNX
+  policy has the same inputs, outputs and `sim2real.yaml` schema as a BlinkMimic policy.
+- `--max-wall-seconds` changes the budget and `--num-envs` the number of simulated robots. Runs start from scratch;
+  there is no resume.
+- To track other motions, add a task with its own `motion_paths` next to
+  `source/tasks/mimicnow/config/k1_rev3/task_001.py`.
+
 ### InHandRotationWorldModel
 
 The HX5-D20 Rev.3 right hand, palm up, spins a tennis ball while following a retargeted human reference. The policy is trained with a world-model learner adapted from in-hand-rotation-mjlab, with the joints driven by the XM335 BAM model at the firmware P gain 400 (`model:=hx5_d20_rev3` launch). It needs all submodules (`git submodule update --init --recursive`), since the task registry also loads the K1 and SuperMimic tasks. The reference motion, ball target and start states are one file in the repository (`source/assets/motions/HX5_D20_rev3/tennis_spin/tennis_spin.npz`); to build one from your own retargeted recording, see the [task README](source/tasks/in_hand_rotation_world_model/README.md#task-data).
@@ -317,5 +347,6 @@ reference-data and external-weight rights are described separately in
   original license, acknowledgements and modification record in
   [third_party/supermimic/PATCHES.md](third_party/supermimic/PATCHES.md)
 - **Msornerrrr/in-hand-rotation-mjlab**: Apache License 2.0, retained at [LICENSE.in_hand_rotation_mjlab](source/tasks/in_hand_rotation_world_model/LICENSE.in_hand_rotation_mjlab); adapted files are listed in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)
+- **wangyenjen/MimicNow**: Apache License 2.0, retained at [LICENSE.mimicnow](source/tasks/mimicnow/LICENSE.mimicnow); adapted files are listed in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)
 - **fuyichen0725/blinkmimic**: [MIT](third_party/blinkmimic/LICENSE), with original
   [InstantTrack / supermimic_vibed notices](third_party/blinkmimic/THIRD_PARTY_NOTICES.md).

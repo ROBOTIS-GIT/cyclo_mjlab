@@ -27,9 +27,10 @@ from mjlab.viewer.viser.scene import MjlabViserScene
 
 
 class BlinkMimicViewer:
-    def __init__(self, playback, checkpoint_name, *, port=8080):
+    def __init__(self, playback, checkpoint_name, *, port=8080, label="BlinkMimic"):
         self.playback = playback
-        self.server = viser.ViserServer(host="127.0.0.1", port=port, label="BlinkMimic")
+        self.label = label
+        self.server = viser.ViserServer(host="127.0.0.1", port=port, label=label)
         self.commands = queue.SimpleQueue()
         self.is_paused = False
         self.speed = 1.0
@@ -54,7 +55,7 @@ class BlinkMimicViewer:
         tabs = self.server.gui.add_tab_group()
         with tabs.add_tab("Controls", icon=viser.Icon.SETTINGS):
             with self.server.gui.add_folder("Info"):
-                self.server.gui.add_markdown(f"**BlinkMimic** — `{self.checkpoint_name}`")
+                self.server.gui.add_markdown(f"**{self.label}** — `{self.checkpoint_name}`")
                 self.status = self.server.gui.add_markdown("")
             with self.server.gui.add_folder("Simulation"):
                 self.pause_button = self.server.gui.add_button(
@@ -167,7 +168,7 @@ class BlinkMimicViewer:
 
         try:
             self.setup()
-            print(f"[INFO] BlinkMimic GUI ready: http://localhost:{self.server.get_port()}", flush=True)
+            print(f"[INFO] {self.label} GUI ready: http://localhost:{self.server.get_port()}", flush=True)
             deadline = time.monotonic()
             while num_steps is None or self.steps < num_steps:
                 changed = self.process_commands()
@@ -185,5 +186,5 @@ class BlinkMimicViewer:
             self.server.stop()
 
 
-def run_viewer(playback, checkpoint_name, *, port=8080, num_steps=None):
-    BlinkMimicViewer(playback, checkpoint_name, port=port).run(num_steps)
+def run_viewer(playback, checkpoint_name, *, port=8080, num_steps=None, label="BlinkMimic"):
+    BlinkMimicViewer(playback, checkpoint_name, port=port, label=label).run(num_steps)

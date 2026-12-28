@@ -23,7 +23,7 @@ from pathlib import Path
 def _managed_path(path):
     project = Path(__file__).resolve().parents[2]
     home = Path.home()
-    roots = [project / name for name in ("logs", "wandb", ".blinkmimic-data", ".supermimic-data")]
+    roots = [project / name for name in ("logs", "wandb", ".blinkmimic-data", ".mimicnow-data", ".supermimic-data")]
     roots.extend(home / name for name in (".cache/warp", ".cache/pip", ".cache/wandb", ".triton", ".nv/ComputeCache", ".local/share/wandb"))
     return any(path.is_relative_to(root) for root in roots)
 

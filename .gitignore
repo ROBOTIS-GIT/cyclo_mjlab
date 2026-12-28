@@ -18,6 +18,7 @@ simulate/build
 .venv/
 .supermimic-data/
 .blinkmimic-data/
+.mimicnow-data/
 # Python package build outputs.
 build/
 dist/
